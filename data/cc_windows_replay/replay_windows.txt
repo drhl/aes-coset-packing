@@ -1,0 +1,18 @@
+Four-round AES-128 CC replay of the frozen measurement-host inputs
+From the repository root, in an x64 MSVC developer prompt:
+  python -B experiments\cc_windows_replay\replay_windows.py
+Build command: cl /O2 /openmp /std:c11 /Fe:cc_replay.exe cc_measurement.c
+Platform: Windows-10-10.0.26300-SP0 (AMD64)
+Python: 3.11.15; Microsoft (R) C/C++ Optimizing Compiler Version 19.43.34810 for x64
+OpenMP threads requested: 16
+Run start UTC: 2026-12-08T20:09:04.696556+00:00
+Elapsed seconds (single process, input/output included, build excluded): 73.648
+SHA-256 MSVC executable from this build: 554dc6612936bb10dab7a2836a778b01d83f7f281214cdf547ec7143bda00886
+SHA-256 frozen cc_measurement.c: 7d15908177c53314bc013eb63bef19edb6470313b43ea7491d1c01fd5d25451a
+SHA-256 frozen start_states.csv: 11708a0be9d8d306dbaa8ba31f4e8ed7b03f3a4da9e8323d28e01523eda5280d
+SHA-256 original measurement-host outcomes.csv: 636346dd7de29049d2bbbcb33e4b37620d4d5c52fb4e4fbee00792012dc49492
+SHA-256 regenerated outcomes.csv (ASCII, header, LF): 636346dd7de29049d2bbbcb33e4b37620d4d5c52fb4e4fbee00792012dc49492
+Ordered trial IDs 1..8192: 8192/8192 matching (ID, hit) pairs
+Hits: 5128/8192. Mismatches: 0.
+This replay reuses the frozen public inputs and current measurement source.
+PASS

@@ -1,0 +1,9 @@
+﻿Variant A: full-byte four differences + low4(Delta z5)=0
+pair rank distribution {56: 16}
+Z3 outcomes Counter({'unsat': 16})
+pairwise exclusion holds; P = 0.6321205588499710801742581121934423490224595836787326059393382398688563
+
+Variant B: low-nibble four differences + high4(Delta z5)=0
+pair rank distribution {32: 4, 36: 12}
+random-output model P = 0.6320686308624323632816254587023483782896780849336539464715795731012957
+All triple events remain incompatible by the original Sidon argument.

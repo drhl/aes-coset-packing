@@ -1,0 +1,33 @@
+========================================================================================================================
+[PART 1] PUBLIC NIST FIPS-197 APPENDIX A.3 & C.3 (AES-256) ERRATUM WITNESSES FOR BAO ET AL. (CiC 2(4), 2026, ALG. 20 L.13)
+========================================================================================================================
+  --- NIST FIPS-197 Appendix A.3 (Key Expansion Example) ---
+  K_0[12..15] (W[ 3]) = 85 7d 77 81 | K_1[12..15] (W[ 7]) = 09 14 df f4
+  K_8[12..15] (W[35]) = 6c 51 8d 80 | KH8[12..15] = MC^-1(K_8)[12..15] = 14 30 95 81
+  K_9[ 8..11] (W[38]) = 50 25 c0 2d | K_9[12..15] (W[39]) = 59 c5 82 39
+  --> Bao et al. Alg. 20 l.13: LHS = KH_8[12] = 0x14  vs  RHS = S^-1(K_9[12]^K_1[12]) = 0x6c (= K_8[12]!)
+  --> Repaired Theorem 3 (r=0..3): all 4 rows EXACT MATCH (r=0: 0xe1 == 0xe1)!
+  --- NIST FIPS-197 Appendix C.3 (AES-256 Encryption Example) ---
+  K_0[12..15] (W[ 3]) = 0c 0d 0e 0f | K_1[12..15] (W[ 7]) = 1c 1d 1e 1f
+  K_8[12..15] (W[35]) = c1 87 1c 2f | KH8[12..15] = MC^-1(K_8)[12..15] = e4 cc d3 8e
+  K_9[ 8..11] (W[38]) = 30 0d 4d 33 | K_9[12..15] (W[39]) = 64 0a 82 0a
+  --> Bao et al. Alg. 20 l.13: LHS = KH_8[12] = 0xe4  vs  RHS = S^-1(K_9[12]^K_1[12]) = 0xc1 (= K_8[12]!)
+  --> Repaired Theorem 3 (r=0..3): all 4 rows EXACT MATCH (r=0: 0xc5 == 0xc5)!
+
+========================================================================================================================
+[PART 2] TRUE FIXED-SINGLE-KEY MONTE CARLO BENCHMARK (256-1,000 INDEPENDENT KEYS EACH, 95% WILSON CONFIDENCE INTERVALS)
+========================================================================================================================
+  4r AES-128 Val  m_c=4 (16b, Asym, s=4)       |  636/1000 = 63.60% | 95% CI [60.57%, 66.52%] | coset_multi=   0 | var/mean=1.00014 | th=63.21%
+  4r AES-128 Val  m_c=4 (16b, Sym CTRL)        |  223/1000 = 22.30% | 95% CI [19.83%, 24.98%] | coset_multi= 246 | var/mean=3.99616 | th=63.21%
+  4r AES-128 Val  m_c=5 (20b, Asym, s=8)       |  332/ 500 = 66.40% | 95% CI [62.15%, 70.40%] | coset_multi=   0 | var/mean=0.99975 | th=63.21%
+  4r AES-128 Val  m_c=5 (20b, Sym CTRL)        |  298/ 500 = 59.60% | 95% CI [55.24%, 63.81%] | coset_multi=  48 | var/mean=1.20744 | th=63.21%
+  4r AES-192 Val  m_c=5 (20b, Asym, s=8)       |  329/ 500 = 65.80% | 95% CI [61.54%, 69.82%] | coset_multi=   0 | var/mean=0.99975 | th=63.21%
+  5r AES-256 Diff m_c=5 (20b, Sidon, s=8)      |  320/ 500 = 64.00% | 95% CI [59.70%, 68.09%] | coset_multi=   0 | var/mean=0.99975 | th=63.21%
+  5r AES-128 Diff m_c=5 (20b, Sidon, s=8)      |  311/ 500 = 62.20% | 95% CI [57.87%, 66.34%] | coset_multi=   0 | var/mean=0.99976 | th=63.21%
+  5r AES-128 Diff m_c=5 (20b, Sym CTRL)        |  212/ 500 = 42.40% | 95% CI [38.14%, 46.77%] | coset_multi= 271 | var/mean=1.99974 | th=63.21%
+  4r AES-128 CC   m_c=5 (20b, Sidon, s=8)      |  342/ 500 = 68.40% | 95% CI [64.20%, 72.32%] | coset_multi=   0 | var/mean=1.00343 | th=63.21%
+  4r AES-128 CC   m_c=5 (20b, Sym CTRL)        |  219/ 500 = 43.80% | 95% CI [39.51%, 48.18%] | coset_multi= 270 | var/mean=1.99974 | th=63.21%
+  5r AES-128 Diff m_c=3 (24b FULL, APN, s=4)   |  159/ 256 = 62.11% | 95% CI [56.03%, 67.83%] | coset_multi=   0 | var/mean=0.99998 | th=63.21%
+  5r AES-128 Diff m_c=3 (24b FULL, Sym CTRL)   |   55/ 256 = 21.48% | 95% CI [16.89%, 26.92%] | coset_multi=  61 | var/mean=3.99999 | th=63.21%
+
+ALL EXPERIMENT 17 NIST A.3 WITNESS & FIXED-SINGLE-KEY AUDITS COMPLETED IN 21.52 SECONDS (16 threads)!

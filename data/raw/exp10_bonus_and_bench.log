@@ -1,0 +1,28 @@
+==============================================================================
+[SUITE 1] 7-ROUND AES-192 (last_mc=1) AUTOMATED DISCOVERY (D=2^36, W^5[2]^W^5[3])
+==============================================================================
+  7r AES-192 (last_mc=1, W^5[2]^W^5[3], kh6[7]==kh7[11]^kh7[15]): 100000 / 100000 (100.00%!)
+  7r AES-192 (last_mc=1) Real-Oracle Hash-Table E2E (kh6[7] derived FREE): 10 / 10 unique exact!
+
+==============================================================================
+[SUITE 2] 6-ROUND AES-128 ULTRA-LOW-DATA (D=2^9 / 2^13 CP, 2-List Zero-S-Box)
+==============================================================================
+  6r AES-128 (0x0b*dZ4[8]^0x0d*dZ4[9] == 7*dX5[8]^3*dX5[9]^2*dX5[11] + 3 KS eqs): 100000 / 100000 (100.00%!)
+
+==============================================================================
+[SUITE 3] REAL x86-64 measurement-host MICROBENCHMARK: ZERO-S-BOX XOR vs S-BOX MERGE
+==============================================================================
+  Single-thread measurement-host x86-64 timings (2^24 = 16,777,216 entries):
+    OUR Zero-S-Box 32-byte XOR Merge:         1.37 ns/entry  (1.00x | = 2^-7.05 of 9r-AES!)
+    Bao et al. 7r/8r Merge (28 S-boxes):     16.46 ns/entry  (12.0x slower than Zero-S-Box)
+    Bao et al. 9r    Merge (150 S-boxes):    39.05 ns/entry  (28.6x slower than Zero-S-Box)
+    Reference 9-round FIPS-197 AES Enc:     180.71 ns/enc    (confirms conservative 2^-4 Enc/XOR bound!)
+    OUR Zero-S-Box 16-thread throughput:      3.64 B merges/sec (0.274 ns/entry effective!)
+
+==============================================================================
+[SUITE 4] 8-ROUND RIJNDAEL-128-224 (Nk=7) NEW CLOSED-FORM K8-ONLY INVARIANT
+==============================================================================
+  8r Rijndael-128-224 closed-form K_1[15](K_8, K_0[12]): 100000 / 100000 (100.00%!)
+  8r Rijndael-128-224 FREE Offline K_4[12](K_8, K_0[12]): 100000 / 100000 (100.00%!)
+
+ALL EXPERIMENT 10 BONUS VERIFICATIONS & BENCHMARKS PASSED IN 1.35 SECONDS!

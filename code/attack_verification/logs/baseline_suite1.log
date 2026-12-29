@@ -1,0 +1,7 @@
+==============================================================================
+[SUITE 1] 7-ROUND AES-128/192/256 REAL-ORACLE E2E (List C + H + S in RAM)
+==============================================================================
+  7r AES-128 (last_mc=0, NO K1[12], 3-Diag Zero-S-Box, real hash tables): 10 / 10 UNIQUE EXACT RECOVERIES!
+  7r AES-128 (last_mc=1, NO K1[12], 3-Diag Zero-S-Box, real hash tables): 10 / 10 UNIQUE EXACT RECOVERIES!
+
+BASELINE SUITE 1 COMPLETED IN 1.33 SECONDS!

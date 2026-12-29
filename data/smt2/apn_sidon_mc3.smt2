@@ -1,0 +1,34 @@
+; benchmark generated from python API
+(set-info :status unknown)
+(declare-fun b () (_ BitVec 8))
+(declare-fun a () (_ BitVec 8))
+(declare-fun f ((_ BitVec 8)) (_ BitVec 8))
+(declare-fun v () (_ BitVec 8))
+(declare-fun u () (_ BitVec 8))
+(assert
+ (and (distinct a b) true))
+(assert
+ (= (_ bv17 8) (bvxor (f (bvxor a (_ bv1 8))) (f (bvxor a (_ bv0 8))))))
+(assert
+ (= (_ bv17 8) (bvxor (f (bvxor b (_ bv1 8))) (f (bvxor b (_ bv0 8))))))
+(assert
+ (= (_ bv40 8) (bvxor (f (bvxor a (_ bv2 8))) (f (bvxor a (_ bv0 8))))))
+(assert
+ (= (_ bv40 8) (bvxor (f (bvxor b (_ bv2 8))) (f (bvxor b (_ bv0 8))))))
+(assert
+ (= (_ bv63 8) (bvxor (f (bvxor a (_ bv3 8))) (f (bvxor a (_ bv0 8))))))
+(assert
+ (= (_ bv63 8) (bvxor (f (bvxor b (_ bv3 8))) (f (bvxor b (_ bv0 8))))))
+(assert
+ (and (distinct u v) true))
+(assert
+ (or (= u (bvxor a (_ bv0 8))) (= u (bvxor a (_ bv1 8))) (= u (bvxor a (_ bv2 8))) (= u (bvxor a (_ bv3 8)))))
+(assert
+ (or (= u (bvxor b (_ bv0 8))) (= u (bvxor b (_ bv1 8))) (= u (bvxor b (_ bv2 8))) (= u (bvxor b (_ bv3 8)))))
+(assert
+ (or (= v (bvxor a (_ bv0 8))) (= v (bvxor a (_ bv1 8))) (= v (bvxor a (_ bv2 8))) (= v (bvxor a (_ bv3 8)))))
+(assert
+ (or (= v (bvxor b (_ bv0 8))) (= v (bvxor b (_ bv1 8))) (= v (bvxor b (_ bv2 8))) (= v (bvxor b (_ bv3 8)))))
+(check-sat)
+
+(check-sat)

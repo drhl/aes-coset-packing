@@ -1,0 +1,22 @@
+{
+  "platform": "Windows, x64, serial MSVC build",
+  "compiler_output": [
+    "measure.c",
+    "Microsoft (R) Incremental Linker Version 14.43.34810.0",
+    "Copyright (C) Microsoft Corporation.  All rights reserved.",
+    "",
+    "/out:check.exe ",
+    "measure.obj ",
+    "Microsoft (R) C/C++ Optimizing Compiler Version 19.43.34810 for x64"
+  ],
+  "compiler_flags": "/O2 /std:c11",
+  "public_self_test": [
+    "PASS FIPS 197 C.1 round[5].start and first-byte observable",
+    "PASS direct vs lookup counts for all 256 words; covered 10/16; total raw counts 16/16"
+  ],
+  "inputs_sha256": "bd7fb03244180626747d9a39913f32f97be104411b7717df6685e11d3a107bae",
+  "output_sha256_lf": "b96bb5635cb2a1851a4639929037ef62c183a581245534574aba6f89cf243629",
+  "matching_ordered_raw_count_pairs": 32768,
+  "elapsed_seconds": 0.31954689999110997,
+  "scope": "Same measurement source and same fixed inputs as measurement-host. No new key draws."
+}

@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+*.exe
+*.o
+*.obj
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.toc
+*.synctex.gz
+*.xdv
+!data/**/*.log
+!code/attack_verification/logs/*.log

@@ -1,0 +1,12 @@
+[4A. 8r AES-256 (BOTH last_mc=1 & FIPS last_mc=0) — D = 2^32 CP (mc=4, EQUAL DATA TO DF13!)]
+  Baseline Ref: DF13(D=2^32): T=2^195.0 Enc, M=2^193.34 (-5.1b On-Enc & -24.3b Mem at equal D=2^32; + 2^192 rand Huge MA)
+  Data:    2^32.0 CP (63.2% success prob; +1.0b for 86.5%)
+  Offline: S-box Enc = 2^122.5 | XOR-incl Enc = 2^164.0 | Med MA = 0 | Huge MA = 2^168.0 rand (2^169.0 incl seq)
+  Online:  Enc = 2^189.9 (KR = 2^104.0 FP x 2^72.0 = 2^176.0) | Small MA = 0 | Med MA = 0 | Huge MA = 2^192.0 rand (2^193.0 incl seq)
+  Memory:  H = 2^168.0 x 32B/16 = 2^169.00 states | Aux = 2^89.2 | Total = 2^169.00 states
+[4B. 8r AES-256 (BOTH last_mc=1 & FIPS last_mc=0) — D = 2^48 CP (mc=6, +16b data -> -16b Off/Mem)]
+  Baseline Ref: DF13(D=2^32): T=2^195.0 Enc, M=2^193.34 (-5.1b On-Enc & -40.3b Mem at D=2^48; + 2^192 rand Huge MA)
+  Data:    2^48.0 CP (63.2% success prob; +1.0b for 86.5%)
+  Offline: S-box Enc = 2^122.5 | XOR-incl Enc = 2^148.0 | Med MA = 0 | Huge MA = 2^152.0 rand (2^153.0 incl seq)
+  Online:  Enc = 2^189.9 (KR = 2^88.0 FP x 2^72.0 = 2^160.0) | Small MA = 0 | Med MA = 0 | Huge MA = 2^192.0 rand (2^193.0 incl seq)
+  Memory:  H = 2^152.0 x 32B/16 = 2^153.00 states | Aux = 2^89.2 | Total = 2^153.00 states

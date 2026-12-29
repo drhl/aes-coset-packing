@@ -1,0 +1,3 @@
+AES-128 final-key inversion and oracle verification: 100000/100000 correct
+Negative controls accepted: 0/100000
+Bao final stage: eight unknown Khat_7 bytes = 2^64 candidates per full-width H match

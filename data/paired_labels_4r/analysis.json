@@ -1,0 +1,52 @@
+{
+  "outcomes_sha256": "b96bb5635cb2a1851a4639929037ef62c183a581245534574aba6f89cf243629",
+  "trials": 32768,
+  "cell_order": [
+    "baseline_hit",
+    "optimum_hit"
+  ],
+  "paired_cells": {
+    "n00": 1014,
+    "n01": 8262,
+    "n10": 3116,
+    "n11": 20376
+  },
+  "baseline": {
+    "keys_with_hit": 23492,
+    "hit_rate": 0.7169189453125,
+    "raw_hits": 64876,
+    "raw_hits_per_key": 1.9798583984375
+  },
+  "optimum": {
+    "keys_with_hit": 28638,
+    "hit_rate": 0.87396240234375,
+    "raw_hits": 65486,
+    "raw_hits_per_key": 1.99847412109375
+  },
+  "model": {
+    "baseline_hit_rate": 0.7205883323898911,
+    "optimum_hit_rate": 0.8732112136229997,
+    "delta": 0.15262288123310855
+  },
+  "delta_optimum_minus_baseline": 0.15704345703125,
+  "delta_minus_prediction": 0.004420575798141452,
+  "ci_method": "Bonferroni simultaneous equal-tailed Clopper-Pearson for discordant cells",
+  "n01_probability_ci_97_5": [
+    0.24677234168503104,
+    0.25755604311811886
+  ],
+  "n10_probability_ci_97_5": [
+    0.09149107276953539,
+    0.09878599873305582
+  ],
+  "delta_ci_at_least_95": [
+    0.1479863429519752,
+    0.16606497034858347
+  ],
+  "tolerance_band": [
+    0.13262288123310856,
+    0.17262288123310854
+  ],
+  "decision": "within tolerance",
+  "units": "Rates and differences are probabilities on the 0-to-1 scale."
+}

@@ -1,0 +1,10 @@
+    m_c=3: disjoint=32256, MUTUALLY_EXCLUSIVE= 384, pos_corr=   0 (max_shared=0) | total=32640
+    m_c=4: disjoint=32256, MUTUALLY_EXCLUSIVE= 384, pos_corr=   0 (max_shared=0) | total=32640
+    m_c=5: disjoint=31744, MUTUALLY_EXCLUSIVE= 896, pos_corr=   0 (max_shared=0) | total=32640
+    m_c=6: disjoint=31744, MUTUALLY_EXCLUSIVE= 896, pos_corr=   0 (max_shared=0) | total=32640
+    m_c=7: disjoint=31744, MUTUALLY_EXCLUSIVE= 896, pos_corr=   0 (max_shared=0) | total=32640
+    m_c=3: indep(ov<=1)=32256, MUTUALLY_EXCLUSIVE= 384, pos_corr=   0 (max_shared_diff=0)
+    m_c=4: indep(ov<=1)=31744, MUTUALLY_EXCLUSIVE= 384, pos_corr= 512 (max_shared_diff=1)
+    m_c=5: indep(ov<=1)=31744, MUTUALLY_EXCLUSIVE= 896, pos_corr=   0 (max_shared_diff=0)
+    m_c=6: indep(ov<=1)=31744, MUTUALLY_EXCLUSIVE= 896, pos_corr=   0 (max_shared_diff=0)
+    m_c=7: indep(ov<=1)=31744, MUTUALLY_EXCLUSIVE= 896, pos_corr=   0 (max_shared_diff=0)

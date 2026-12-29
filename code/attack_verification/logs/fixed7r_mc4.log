@@ -1,0 +1,5 @@
+FIXED-TARGET 7r AES-128 mc=4, four-bit output, all 256 references
+keys=10000 sets_per_key=256 references_per_set=256
+keys_with_hit=6338 rate=63.380000% Wilson95=[62.430787%,64.318937%]
+raw_hits=10046 mean_per_key=1.004600000 variance_mean_per_set=1.000057466 multi_cosets=3
+exact_model=63.196333009% unique_active_values=655360000 elapsed_seconds=1.474

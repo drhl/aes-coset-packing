@@ -1,0 +1,54 @@
+AUDIT PART 2: COMPLETE SUB-STEP COMPLEXITY LEDGER (BAO ET AL. SECTION 4.4 TAXONOMY)
+========================================================================================
+  7r packed full arithmetic overcharge: 2^113.584962500724; adopt < 2^113.9 Enc
+  7r packed all offline MA: 2^117.087462841251; adopt < 2^117.1
+
+[1. 7r AES-128 (last_mc=True) — 256x Less Data + Small-S(2^24) + Zero-S-Box]
+  Baseline Ref: Bao26: D=2^44, On=2^112.7 Enc / 2^117 MA, Off=2^113.9 Enc / 2^117 MA, Mem=2^116.8
+  Data:    2^36.0 CP (63.2% success prob; +1.0b for 86.5%)
+  Offline: S-box Enc = 2^74.1 | Full arithmetic < 2^113.9 | Med MA < 2^116.2 | Huge MA = 2^116.0 rand (2^116.0 incl seq)
+  Online:  Enc = 2^112.7 (KR = 2^8.0 FP x 2^64.0 = 2^72.0) | Small MA = 2^117.0 | Med MA = 0 | Huge MA = 2^108.0 rand (2^108.0 incl seq)
+  Memory:  H = 2^116.0 x 27B/16 = 2^116.75 states | Aux = 2^42.6 | Total < 2^116.8 states
+
+[2. 7r AES-128(NoMC) / 7r AES-192 / 7r AES-256 (KS-INDEPENDENT!) — D = 2^44 CP]
+  Baseline Ref: DF13: 7r-192 T=2^129.7 M=2^129.7; 7r-256 T=2^133.7 M=2^133.7 (crushed by 14-18 bits!)
+  Data:    2^44.0 CP (63.2% success prob; +1.0b for 86.5%)
+  Offline: S-box Enc = 2^78.3 | XOR-incl Enc = 2^112.0 | Med MA = 2^116.0 | Huge MA = 2^116.0 rand (2^116.0 incl seq)
+  Online:  Enc = 2^114.7 (KR = 2^-8.0 FP x 2^48.0 = 2^40.0) | Small MA = 0 | Med MA = 2^117.0 | Huge MA = 2^116.0 rand (2^116.0 incl seq)
+  Memory:  H = 2^116.0 x 30B/16 = 2^116.91 states | Aux = 2^41.0 | Total = 2^116.91 states
+
+[3A. 8r AES-192 Variant B (BOTH last_mc=1 & TRUE FIPS-197 last_mc=0, M=31) — D = 2^32 CP (256x Less Data!)]
+  Baseline Ref: Bao26: D=2^40, On=2^173.8 Enc / 2^176 MA, Off=2^160.3 Enc / 2^161 MA, Mem=2^160.8 | DLW24(D=32): 2^177.1
+  Data:    2^32.0 CP (63.2% success prob; +1.0b for 86.5%)
+  Offline: S-box Enc = 2^114.3 | XOR-incl Enc = 2^156.0 | Med MA = 0 | Huge MA = 2^160.0 rand (2^161.0 incl seq)
+  Online:  Enc = 2^165.8 (KR = 2^104.0 FP x 2^32.0 = 2^136.0) | Small MA = 0 | Med MA = 0 | Huge MA = 2^168.0 rand (2^169.0 incl seq)
+  Memory:  H = 2^160.0 x 30B/16 = 2^160.91 states | Aux = 2^88.8 | Total = 2^160.91 states
+
+[3B. 8r AES-192 Variant B (last_mc=1; last_mc=0 Enc=2^165.9, M=31) — D = 2^40 CP (256x Entries / 247.17x Bytes Mem!)]
+  Baseline Ref: Bao26: D=2^40, On=2^173.8 Enc / 2^176 MA, Off=2^160.3 Enc / 2^161 MA, Mem=2^160.81 (28B/ent)
+  Data:    2^40.0 CP (63.2% success prob; +1.0b for 86.5%)
+  Offline: S-box Enc = 2^114.3 | XOR-incl Enc = 2^148.0 | Med MA = 0 | Huge MA = 2^152.0 rand (2^153.0 incl seq)
+  Online:  Enc = 2^165.8 (KR = 2^104.0 FP x 2^32.0 = 2^136.0) | Small MA = 0 | Med MA = 0 | Huge MA = 2^169.0 rand (2^169.6 incl seq)
+  Memory:  H = 2^152.0 x 29B/16 = 2^152.86 states | Aux = 2^88.8 | Total = 2^152.86 states
+    (Exact model ratios vs Bao26 at D=2^40 [conditional on 216b FP & Thm 1 model]: On Enc ~262x [last_mc=1] / ~251x [last_mc=0, 2^165.83], Entries 256.00x, Bytes/States 247.17x [-7.95b], Coll/probe=2^-64)
+
+[4A. 8r AES-256 (BOTH last_mc=1 & FIPS last_mc=0) — D = 2^32 CP (mc=4, EQUAL DATA TO DF13!)]
+  Baseline Ref: DF13(D=2^32): T=2^195.0 Enc, M=2^193.34 (-5.1b On-Enc & -24.3b Mem at equal D=2^32; + 2^192 rand Huge MA)
+  Data:    2^32.0 CP (63.2% success prob; +1.0b for 86.5%)
+  Offline: S-box Enc = 2^122.5 | XOR-incl Enc = 2^164.0 | Med MA = 0 | Huge MA = 2^168.0 rand (2^169.0 incl seq)
+  Online:  Enc = 2^189.9 (KR = 2^104.0 FP x 2^72.0 = 2^176.0) | Small MA = 0 | Med MA = 0 | Huge MA = 2^192.0 rand (2^193.0 incl seq)
+  Memory:  H = 2^168.0 x 32B/16 = 2^169.00 states | Aux = 2^89.2 | Total = 2^169.00 states
+
+[4B. 8r AES-256 (BOTH last_mc=1 & FIPS last_mc=0) — D = 2^48 CP (mc=6, +16b data -> -16b Off/Mem)]
+  Baseline Ref: DF13(D=2^32): T=2^195.0 Enc, M=2^193.34 (-5.1b On-Enc & -40.3b Mem at D=2^48; + 2^192 rand Huge MA)
+  Data:    2^48.0 CP (63.2% success prob; +1.0b for 86.5%)
+  Offline: S-box Enc = 2^122.5 | XOR-incl Enc = 2^148.0 | Med MA = 0 | Huge MA = 2^152.0 rand (2^153.0 incl seq)
+  Online:  Enc = 2^189.9 (KR = 2^88.0 FP x 2^72.0 = 2^160.0) | Small MA = 0 | Med MA = 0 | Huge MA = 2^192.0 rand (2^193.0 incl seq)
+  Memory:  H = 2^152.0 x 32B/16 = 2^153.00 states | Aux = 2^89.2 | Total = 2^153.00 states
+
+[5. 9r AES-256 REPAIRED + Split-S0 3-XOR (BOTH last_mc=1 & TRUE FIPS-197 last_mc=0) — D = 2^48 CP]
+  Baseline Ref: Bao26(BUGGY Alg20!): D=2^48, On=2^230.7/2^232, Off=2^240.1/2^240, Mem=2^241.5 (-8.0 bits Off & Mem!!)
+  Data:    2^48.0 CP (63.2% success prob; +1.0b for 86.5%)
+  Offline: S-box Enc = 2^193.9 | XOR-incl Enc = 2^228.0 | Med MA = 2^232.0 | Huge MA = 2^232.0 rand (2^232.0 incl seq)
+  Online:  Enc = 2^230.7 (KR = 2^216.0 FP x 2^0.0 = 2^216.0) | Small MA = 0 | Med MA = 0 | Huge MA = 2^232.0 rand (2^233.0 incl seq)
+  Memory:  H = 2^232.0 x 43B/16 = 2^233.43 states | Aux = 2^106.1 | Total = 2^233.43 states

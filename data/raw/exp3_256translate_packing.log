@@ -1,0 +1,83 @@
+==============================================================================
+[PART 1] ALGEBRAIC PROOF: 256-TRANSLATE PACKING OVER F_2^8 (ALL 32,640 PAIRS)
+==============================================================================
+
+--- A. VALUE CONSTRAINTS (S = {0..mc-1}) ---
+  Constants: ASYMMETRIC c_i = i (distinct)
+    m_c=3: disjoint=32256, MUTUALLY_EXCLUSIVE= 384, pos_corr=   0 (max_shared=0) | total=32640
+    m_c=4: disjoint=32256, MUTUALLY_EXCLUSIVE= 384, pos_corr=   0 (max_shared=0) | total=32640
+    m_c=5: disjoint=31744, MUTUALLY_EXCLUSIVE= 896, pos_corr=   0 (max_shared=0) | total=32640
+    m_c=6: disjoint=31744, MUTUALLY_EXCLUSIVE= 896, pos_corr=   0 (max_shared=0) | total=32640
+    m_c=7: disjoint=31744, MUTUALLY_EXCLUSIVE= 896, pos_corr=   0 (max_shared=0) | total=32640
+  Constants: SYMMETRIC c_i = 0 (all-zero)
+    m_c=3: disjoint=32256, MUTUALLY_EXCLUSIVE=   0, pos_corr= 384 (max_shared=2) | total=32640
+    m_c=4: disjoint=32256, MUTUALLY_EXCLUSIVE=   0, pos_corr= 384 (max_shared=4) | total=32640
+    m_c=5: disjoint=31744, MUTUALLY_EXCLUSIVE=   0, pos_corr= 896 (max_shared=4) | total=32640
+    m_c=6: disjoint=31744, MUTUALLY_EXCLUSIVE=   0, pos_corr= 896 (max_shared=6) | total=32640
+    m_c=7: disjoint=31744, MUTUALLY_EXCLUSIVE=   0, pos_corr= 896 (max_shared=6) | total=32640
+
+--- B. DIFFERENCE CONSTRAINTS (S = {0..mc}, mc differences) ---
+  Diff vector: ASYMMETRIC d_i = 2^(i-1) (Sidon/B2-sequence!)
+    m_c=3: indep(ov<=1)=32256, MUTUALLY_EXCLUSIVE= 384, pos_corr=   0 (max_shared_diff=0)
+    m_c=4: indep(ov<=1)=31744, MUTUALLY_EXCLUSIVE= 384, pos_corr= 512 (max_shared_diff=1)
+    m_c=5: indep(ov<=1)=31744, MUTUALLY_EXCLUSIVE= 896, pos_corr=   0 (max_shared_diff=0)
+    m_c=6: indep(ov<=1)=31744, MUTUALLY_EXCLUSIVE= 896, pos_corr=   0 (max_shared_diff=0)
+    m_c=7: indep(ov<=1)=31744, MUTUALLY_EXCLUSIVE= 896, pos_corr=   0 (max_shared_diff=0)
+  Diff vector: SYMMETRIC d_i = 0 (all-zero)
+    m_c=3: indep(ov<=1)=32256, MUTUALLY_EXCLUSIVE=   0, pos_corr= 384 (max_shared_diff=3)
+    m_c=4: indep(ov<=1)=31744, MUTUALLY_EXCLUSIVE=   0, pos_corr= 896 (max_shared_diff=3)
+    m_c=5: indep(ov<=1)=31744, MUTUALLY_EXCLUSIVE=   0, pos_corr= 896 (max_shared_diff=5)
+    m_c=6: indep(ov<=1)=31744, MUTUALLY_EXCLUSIVE=   0, pos_corr= 896 (max_shared_diff=5)
+    m_c=7: indep(ov<=1)=31744, MUTUALLY_EXCLUSIVE=   0, pos_corr= 896 (max_shared_diff=7)
+
+  [PROVED] For VALUE constraints (ALL m_c=3..7 with distinct c_i): ZERO positively correlated pairs!
+  [PROVED] For DIFF constraints (m_c=5,6,7 with d_i=2^(i-1)):      ZERO positively correlated pairs!
+  [PROVED] For DIFF constraints (m_c=4 with d_i=2^(i-1)):          Only d=4 shares 1 diff (p=2^-56 vs 2^-32, rel err < 2^-25)!
+
+==============================================================================
+[PART 2] REAL FIPS-197 4-ROUND & 5-ROUND AES EMPIRICAL 256-TRANSLATE TESTS
+==============================================================================
+
+  [4r AES Value m_c=5 (20-bit, ASYM distinct) - Boundary-Byte Shift]
+    Trials: 2097152 delta-sets x 256 translates = 536870912 (2^29.0) | p = 2^-20
+    Hits:   575 (expected 512.00, ratio = 1.1230) | same_coset_multi = 0
+    Dispersion (var/mean per delta-set): 0.99973 (ideal Poisson ~ 1.00000) | x0 chi2(df=255) = 214.4
+    Empirical P(>=1 hit): @N=1/p: 344/512 = 67.19% (theory 63.21%) | @N=2/p: 228/256 = 89.06% (theory 86.47%)
+
+  [4r AES Value m_c=5 (20-bit, SYMMETRIC all-0) - shows coset collisions!]
+    Trials: 2097152 delta-sets x 256 translates = 536870912 (2^29.0) | p = 2^-20
+    Hits:   467 (expected 512.00, ratio = 0.9121) | same_coset_multi = 31
+    Dispersion (var/mean per delta-set): 1.13254 (ideal Poisson ~ 1.00000) | x0 chi2(df=255) = 262.6
+    Empirical P(>=1 hit): @N=1/p: 288/512 = 56.25% (theory 63.21%) | @N=2/p: 200/256 = 78.12% (theory 86.47%)
+
+  [4r AES Value m_c=6 (24-bit, ASYM distinct) - Boundary-Byte Shift]
+    Trials: 2097152 delta-sets x 256 translates = 536870912 (2^29.0) | p = 2^-24
+    Hits:   40 (expected 32.00, ratio = 1.2500) | same_coset_multi = 0
+    Dispersion (var/mean per delta-set): 0.99998 (ideal Poisson ~ 1.00000) | x0 chi2(df=255) = 254.4
+    Empirical P(>=1 hit): @N=1/p: 22/32 = 68.75% (theory 63.21%) | @N=2/p: 14/16 = 87.50% (theory 86.47%)
+
+  [5r AES Diff  m_c=5 (20-bit, ASYM Sidon)    - 9r AES-256 distinguisher]
+    Trials: 2097152 delta-sets x 256 translates = 536870912 (2^29.0) | p = 2^-20
+    Hits:   481 (expected 512.00, ratio = 0.9395) | same_coset_multi = 0
+    Dispersion (var/mean per delta-set): 0.99977 (ideal Poisson ~ 1.00000) | x0 chi2(df=255) = 248.7
+    Empirical P(>=1 hit): @N=1/p: 307/512 = 59.96% (theory 63.21%) | @N=2/p: 216/256 = 84.38% (theory 86.47%)
+
+  [5r AES Diff  m_c=5 (20-bit, SYMMETRIC all-0) - shows 8x coset collisions!]
+    Trials: 2097152 delta-sets x 256 translates = 536870912 (2^29.0) | p = 2^-20
+    Hits:   552 (expected 512.00, ratio = 1.0781) | same_coset_multi = 267
+    Dispersion (var/mean per delta-set): 2.26061 (ideal Poisson ~ 1.00000) | x0 chi2(df=255) = 190.0
+    Empirical P(>=1 hit): @N=1/p: 203/512 = 39.65% (theory 63.21%) | @N=2/p: 158/256 = 61.72% (theory 86.47%)
+
+  [5r AES Diff  m_c=3 (24-bit FULL BYTES, ASYM) - 9r AES-256]
+    Trials: 2097152 delta-sets x 256 translates = 536870912 (2^29.0) | p = 2^-24
+    Hits:   33 (expected 32.00, ratio = 1.0312) | same_coset_multi = 0
+    Dispersion (var/mean per delta-set): 0.99998 (ideal Poisson ~ 1.00000) | x0 chi2(df=255) = 285.1
+    Empirical P(>=1 hit): @N=1/p: 20/32 = 62.50% (theory 63.21%) | @N=2/p: 14/16 = 87.50% (theory 86.47%)
+
+  [4r AES Value m_c=3 (24-bit FULL BYTES, ASYM) - 8r AES-192]
+    Trials: 2097152 delta-sets x 256 translates = 536870912 (2^29.0) | p = 2^-24
+    Hits:   40 (expected 32.00, ratio = 1.2500) | same_coset_multi = 0
+    Dispersion (var/mean per delta-set): 0.99998 (ideal Poisson ~ 1.00000) | x0 chi2(df=255) = 267.2
+    Empirical P(>=1 hit): @N=1/p: 21/32 = 65.62% (theory 63.21%) | @N=2/p: 14/16 = 87.50% (theory 86.47%)
+
+ALL PART 1 & PART 2 256-TRANSLATE PACKING TESTS COMPLETED IN 6.88 SECONDS (16 threads)!

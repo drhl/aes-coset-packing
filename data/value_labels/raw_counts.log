@@ -1,0 +1,14 @@
+Four-round AES-128, exp17 value-label replay
+SHA256 source: 4f9a4aa37f7ebcc4c29abc794584e70a7b9fcb2e290eb3a3b7e50b0d6b872099
+SHA256 instrumented source: 30c6c0b7792a0927c2568a4c1fa7edb4f80904f1638b9815934e3b72f292c308
+SHA256 executable: 9dbd8000a1e23b1a192b920668cca1e0cc000345eba5ab8f20c86374a4b78eb1
+System: Windows 10.0.26300 AMD64
+Python: 3.11.15
+Compiler: Microsoft (R) C/C++ Optimizing Compiler Version 19.43.34810 for x64
+Build: cl /O2 /std:c11 /Fe:value_rows.exe value_rows.c
+Execution: value_rows, one thread
+Elapsed seconds, execution only: 6.463
+labels keys raw_hits keys_with_hit
+distinct 1000 994 636
+identical 1000 984 223
+PASS: both key counts and both raw counters match the archived observations.

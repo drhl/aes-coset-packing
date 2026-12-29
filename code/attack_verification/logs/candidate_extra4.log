@@ -1,0 +1,7 @@
+==============================================================================
+[SUITE 1] 7-ROUND AES-128/192/256 REAL-ORACLE E2E (List C + H + S in RAM)
+==============================================================================
+  7r planted-reference candidate (last_mc=0): refs=1024 conforming=46 correct=46 coverage_fail=0 unexpected=0
+  7r planted-reference candidate (last_mc=1): refs=1024 conforming=50 correct=50 coverage_fail=0 unexpected=0
+
+CANDIDATE VERIFICATION COMPLETED IN 111.22 SECONDS!

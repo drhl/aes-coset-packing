@@ -1,0 +1,10 @@
+Historical implementation control, after completion of the new series
+UTC: 2026-12-08T10:00:52.776085+00:00
+Host: measurement-host, 16 OpenMP threads
+Build: gcc -O3 -std=c11 -fopenmp cc_measurement.c -o cc_measurement -lm
+Binary SHA-256: 0652bab6cdf69fb3dd6f5d9bb20fa096b0212be0b96af1e7be1193410bf26ffd
+Compared inputs: the 500 historical exp17 start states, ninth row, original ID order
+Original data: exp17_single_key_and_nist_erratum.log, line 28
+Measured count: 342/500. Archived count: 342/500.
+Elapsed seconds: 0.480464
+Scope: implementation control only. These observations are excluded from the new series.

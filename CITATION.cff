@@ -1,0 +1,52 @@
+cff-version: 1.2.0
+title: "Coset Packing for Seven-Round AES-128: A 256-Fold Data Reduction in the Idealized DS-MitM Model"
+message: "If you use this artifact, verification suite, or paper, please cite it using the metadata below."
+type: software
+authors:
+  - family-names: "Glet"
+    given-names: "Michał"
+    email: "michal.glet@wat.edu.pl"
+    affiliation: "Military University of Technology, Warsaw, Poland"
+  - family-names: "Kaczyński"
+    given-names: "Kamil"
+    email: "kamil.kaczynski@wat.edu.pl"
+    affiliation: "Military University of Technology, Warsaw, Poland"
+  - family-names: "Pontaza"
+    given-names: "Ricardo"
+    email: "ricardo.pontaza@tii.ae"
+    affiliation: "Technology Innovation Institute (TII), Abu Dhabi, UAE"
+    orcid: "https://orcid.org/0000-0002-5858-8180"
+repository-code: "https://github.com/drhl/aes-coset-packing"
+url: "https://drhl.github.io/aes-coset-packing/"
+license: MIT
+date-released: 2026-12-30
+keywords:
+  - AES
+  - AES-128
+  - cryptanalysis
+  - Demirci-Selcuk
+  - meet-in-the-middle
+  - coset packing
+  - Sidon sets
+  - Small-AES
+  - symmetric cryptography
+preferred-citation:
+  type: unpublished
+  title: "Coset Packing for Seven-Round AES-128: A 256-Fold Data Reduction in the Idealized DS-MitM Model"
+  authors:
+    - family-names: "Glet"
+      given-names: "Michał"
+      email: "michal.glet@wat.edu.pl"
+      affiliation: "Military University of Technology, Warsaw, Poland"
+    - family-names: "Kaczyński"
+      given-names: "Kamil"
+      email: "kamil.kaczynski@wat.edu.pl"
+      affiliation: "Military University of Technology, Warsaw, Poland"
+    - family-names: "Pontaza"
+      given-names: "Ricardo"
+      email: "ricardo.pontaza@tii.ae"
+      affiliation: "Technology Innovation Institute (TII), Abu Dhabi, UAE"
+      orcid: "https://orcid.org/0000-0002-5858-8180"
+  year: 2026
+  url: "https://github.com/drhl/aes-coset-packing"
+  notes: "Preprint and reproducible verification artifact."

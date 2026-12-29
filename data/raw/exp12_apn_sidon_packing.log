@@ -1,0 +1,43 @@
+========================================================================================
+PART 1: APN-SIDON (BCH DISTANCE-5) SET OF SIZE 16 IN F_2^8: d_i = (i, i^3) over F_16
+========================================================================================
+  D_APN = ['0x00', '0x11', '0x28', '0x3f', '0x4c', '0x5a', '0x61', '0x71', '0x8a', '0x9f', '0xaf', '0xbc', '0xc8', '0xda', '0xe8', '0xfc']
+  [VERIFIED] All C(16,2) = 120 pairwise XORs are distinct & nonzero (strict Sidon B_2-set)!
+
+========================================================================================
+PART 2: OVERLAP AUDIT FOR S = A x A (m_c = 8, |S| = 9) & ALL m_c = 3..15 (32,640 PAIRS)
+========================================================================================
+  S = A x A = [0, 1, 2, 4, 5, 6, 8, 9, 10]: nonzero-shift overlap histogram = {0: 240, 4: 9, 6: 6}
+  m_c= 3 (S={0..3} , |S|= 4): indep=32256, mutex=  384, pos_corr=   0  -> ZERO POS_CORR (100% MUTEX!)
+  m_c= 4 (S={0..4} , |S|= 5): indep=31744, mutex=  384, pos_corr= 512  -> EXACT MIN (512 pairs, 1 shared diff)
+  m_c= 5 (S={0..5} , |S|= 6): indep=31744, mutex=  896, pos_corr=   0  -> ZERO POS_CORR (100% MUTEX!)
+  m_c= 6 (S={0..6} , |S|= 7): indep=31744, mutex=  896, pos_corr=   0  -> ZERO POS_CORR (100% MUTEX!)
+  m_c= 7 (S={0..7} , |S|= 8): indep=31744, mutex=  896, pos_corr=   0  -> ZERO POS_CORR (100% MUTEX!)
+  m_c= 8 (S=A x A  , |S|= 9): indep=30720, mutex= 1920, pos_corr=   0  -> ZERO POS_CORR (100% MUTEX!)
+  m_c= 9 (S={0..9} , |S|=10): indep=30720, mutex= 1920, pos_corr=   0  -> ZERO POS_CORR (100% MUTEX!)
+  m_c=10 (S={0..10}, |S|=11): indep=30720, mutex= 1920, pos_corr=   0  -> ZERO POS_CORR (100% MUTEX!)
+  m_c=11 (S={0..11}, |S|=12): indep=30720, mutex= 1920, pos_corr=   0  -> ZERO POS_CORR (100% MUTEX!)
+  m_c=12 (S={0..12}, |S|=13): indep=30720, mutex= 1920, pos_corr=   0  -> ZERO POS_CORR (100% MUTEX!)
+  m_c=13 (S={0..13}, |S|=14): indep=30720, mutex= 1920, pos_corr=   0  -> ZERO POS_CORR (100% MUTEX!)
+  m_c=14 (S={0..14}, |S|=15): indep=30720, mutex= 1920, pos_corr=   0  -> ZERO POS_CORR (100% MUTEX!)
+  m_c=15 (S={0..15}, |S|=16): indep=30720, mutex= 1920, pos_corr=   0  -> ZERO POS_CORR (100% MUTEX!)
+
+========================================================================================
+PART 3: Z3 FORMAL UNSAT PROOFS OVER UNINTERPRETED f: F_2^8 -> F_2^8 (m_c = 3, 5..15)
+        + STANDALONE SMT-LIB2 EXPORT + EXACT COMBINATORIAL PROOF FOR |S| = 5 (m_c = 4)
+========================================================================================
+  [PROVED UNSAT] Exact |S|=5 lower bound (ALL subsets S subset F_2^8, |S|=5): >= 4 size-2 shifts (512 pairs)!
+  [PROVED UNSAT] APN-Sidon Diff m_c= 3 (S={0..3}): |overlap|>=2 => E_a /\ E_b IMPOSSIBLE (ALL f!)
+  [PROVED UNSAT] APN-Sidon Diff m_c= 5 (S={0..5}): |overlap|>=2 => E_a /\ E_b IMPOSSIBLE (ALL f!)
+  [PROVED UNSAT] APN-Sidon Diff m_c= 6 (S={0..6}): |overlap|>=2 => E_a /\ E_b IMPOSSIBLE (ALL f!)
+  [PROVED UNSAT] APN-Sidon Diff m_c= 7 (S={0..7}): |overlap|>=2 => E_a /\ E_b IMPOSSIBLE (ALL f!)
+  [PROVED UNSAT] APN-Sidon Diff m_c= 8 (S=A x A): |overlap|>=2 => E_a /\ E_b IMPOSSIBLE (ALL f!)
+  [PROVED UNSAT] APN-Sidon Diff m_c= 9 (S={0..9}): |overlap|>=2 => E_a /\ E_b IMPOSSIBLE (ALL f!)
+  [PROVED UNSAT] APN-Sidon Diff m_c=10 (S={0..10}): |overlap|>=2 => E_a /\ E_b IMPOSSIBLE (ALL f!)
+  [PROVED UNSAT] APN-Sidon Diff m_c=11 (S={0..11}): |overlap|>=2 => E_a /\ E_b IMPOSSIBLE (ALL f!)
+  [PROVED UNSAT] APN-Sidon Diff m_c=12 (S={0..12}): |overlap|>=2 => E_a /\ E_b IMPOSSIBLE (ALL f!)
+  [PROVED UNSAT] APN-Sidon Diff m_c=13 (S={0..13}): |overlap|>=2 => E_a /\ E_b IMPOSSIBLE (ALL f!)
+  [PROVED UNSAT] APN-Sidon Diff m_c=14 (S={0..14}): |overlap|>=2 => E_a /\ E_b IMPOSSIBLE (ALL f!)
+  [PROVED UNSAT] APN-Sidon Diff m_c=15 (S={0..15}): |overlap|>=2 => E_a /\ E_b IMPOSSIBLE (ALL f!)
+
+ALL EXPERIMENT 12 APN-SIDON PROOFS (13 Z3 UNSAT CERTIFICATES + SMT2 EXPORTS!) PASSED IN 0.59 SECONDS!

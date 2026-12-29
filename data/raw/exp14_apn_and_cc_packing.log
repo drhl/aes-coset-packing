@@ -1,0 +1,23 @@
+==============================================================================
+[EXP 14] LARGE-SCALE REAL FIPS-197 AES PACKING STATS (APN-SIDON & 7r FIPS CC)
+==============================================================================
+  [5r AES-256 Diff m_c=3 (24b FULL 8-bit APN-Sidon D_APN)]
+    Trials: 2^28.0 | Hits=12 (exp 16.0, ratio=0.7500) | same_coset_multi=0
+    Dispersion var/mean=0.99999 | x0 chi2(255)=244.0 | P(>=1 hit @1/p)=9/16=56.25% (th 63.21%)
+  [5r AES-256 Diff m_c=3 (24b SYMMETRIC all-0 baseline)]
+    Trials: 2^28.0 | Hits=20 (exp 16.0, ratio=1.2500) | same_coset_multi=5
+    Dispersion var/mean=3.99998 | x0 chi2(255)=338.4 | P(>=1 hit @1/p)=4/16=25.00% (th 63.21%)
+  [4r Bwd AES-128 CC (Cor. 5) m_c=4 (16b ASYM Sidon)]
+    Trials: 2^28.0 | Hits=4211 (exp 4096.0, ratio=1.0281) | same_coset_multi=3
+    Dispersion var/mean=1.00026 | x0 chi2(255)=202.8 | P(>=1 hit @1/p)=2642/4096=64.50% (th 63.21%)
+  [4r Bwd AES-128 CC (Cor. 5) m_c=4 (16b SYMMETRIC all-0)]
+    Trials: 2^28.0 | Hits=4082 (exp 4096.0, ratio=0.9966) | same_coset_multi=344
+    Dispersion var/mean=1.17886 | x0 chi2(255)=256.6 | P(>=1 hit @1/p)=2419/4096=59.06% (th 63.21%)
+  [4r Bwd AES-128 CC (Cor. 5) m_c=5 (20b ASYM Sidon)]
+    Trials: 2^28.0 | Hits=271 (exp 256.0, ratio=1.0586) | same_coset_multi=0
+    Dispersion var/mean=0.99974 | x0 chi2(255)=272.2 | P(>=1 hit @1/p)=161/256=62.89% (th 63.21%)
+  [4r Bwd AES-128 CC (Cor. 5) m_c=5 (20b SYMMETRIC all-0)]
+    Trials: 2^28.0 | Hits=238 (exp 256.0, ratio=0.9297) | same_coset_multi=119
+    Dispersion var/mean=1.99977 | x0 chi2(255)=250.3 | P(>=1 hit @1/p)=94/256=36.72% (th 63.21%)
+
+ALL EXPERIMENT 14 REAL-AES PACKING AUDITS COMPLETED IN 7.91 SECONDS (16 threads)!

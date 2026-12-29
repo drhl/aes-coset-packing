@@ -1,0 +1,9 @@
+  Baseline Ref: Bao26: D=2^40, On=2^173.8 Enc / 2^176 MA, Off=2^160.3 Enc / 2^161 MA, Mem=2^160.8 | DLW24(D=32): 2^177.1
+  Offline: S-box Enc = 2^114.3 | XOR-incl Enc = 2^156.0 | Med MA = 0 | Huge MA = 2^160.0 rand (2^161.0 incl seq)
+  Online:  Enc = 2^165.8 (KR = 2^104.0 FP x 2^32.0 = 2^136.0) | Small MA = 0 | Med MA = 0 | Huge MA = 2^168.0 rand (2^169.0 incl seq)
+  Memory:  H = 2^160.0 x 30B/16 = 2^160.91 states | Aux = 2^88.8 | Total = 2^160.91 states
+  Baseline Ref: Bao26: D=2^40, On=2^173.8 Enc / 2^176 MA, Off=2^160.3 Enc / 2^161 MA, Mem=2^160.81 (28B/ent)
+  Offline: S-box Enc = 2^114.3 | XOR-incl Enc = 2^148.0 | Med MA = 0 | Huge MA = 2^152.0 rand (2^153.0 incl seq)
+  Online:  Enc = 2^165.8 (KR = 2^104.0 FP x 2^32.0 = 2^136.0) | Small MA = 0 | Med MA = 0 | Huge MA = 2^169.0 rand (2^169.6 incl seq)
+  Memory:  H = 2^152.0 x 29B/16 = 2^152.86 states | Aux = 2^88.8 | Total = 2^152.86 states
+    (Exact model ratios vs Bao26 at D=2^40 [conditional on 216b FP & Thm 1 model]: On Enc ~262x [last_mc=1] / ~251x [last_mc=0, 2^165.83], Entries 256.00x, Bytes/States 247.17x [-7.95b], Coll/probe=2^-64)

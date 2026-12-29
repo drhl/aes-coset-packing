@@ -1,0 +1,7 @@
+==============================================================================
+[SUITE 1] 7-ROUND AES-128/192/256 REAL-ORACLE E2E (List C + H + S in RAM)
+==============================================================================
+  7r fixed-target hit-selected candidate (last_mc=0): refs=10 conforming=10 correct=10 coverage_fail=0 unexpected=0
+  7r fixed-target hit-selected candidate (last_mc=1): refs=10 conforming=10 correct=10 coverage_fail=0 unexpected=0
+
+FIXED-TARGET HIT-SELECTED VERIFICATION COMPLETED IN 10.32 SECONDS!

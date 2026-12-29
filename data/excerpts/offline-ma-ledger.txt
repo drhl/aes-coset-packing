@@ -1,0 +1,7 @@
+  Offline: S-box Enc = 2^74.1 | Full arithmetic < 2^113.9 | Med MA < 2^116.2 | Huge MA = 2^116.0 rand (2^116.0 incl seq)
+  Offline: S-box Enc = 2^78.3 | XOR-incl Enc = 2^112.0 | Med MA = 2^116.0 | Huge MA = 2^116.0 rand (2^116.0 incl seq)
+  Offline: S-box Enc = 2^114.3 | XOR-incl Enc = 2^156.0 | Med MA = 0 | Huge MA = 2^160.0 rand (2^161.0 incl seq)
+  Offline: S-box Enc = 2^114.3 | XOR-incl Enc = 2^148.0 | Med MA = 0 | Huge MA = 2^152.0 rand (2^153.0 incl seq)
+  Offline: S-box Enc = 2^122.5 | XOR-incl Enc = 2^164.0 | Med MA = 0 | Huge MA = 2^168.0 rand (2^169.0 incl seq)
+  Offline: S-box Enc = 2^122.5 | XOR-incl Enc = 2^148.0 | Med MA = 0 | Huge MA = 2^152.0 rand (2^153.0 incl seq)
+  Offline: S-box Enc = 2^193.9 | XOR-incl Enc = 2^228.0 | Med MA = 2^232.0 | Huge MA = 2^232.0 rand (2^232.0 incl seq)

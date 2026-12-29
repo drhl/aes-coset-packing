@@ -1,0 +1,15 @@
+{
+  "host": "measurement-host",
+  "platform": "Linux-6.12.0-246.el10.x86_64-x86_64-with-glibc2.39",
+  "omp_num_threads": 16,
+  "input_sha256": "11708a0be9d8d306dbaa8ba31f4e8ed7b03f3a4da9e8323d28e01523eda5280d",
+  "measurement_source_sha256": "7d15908177c53314bc013eb63bef19edb6470313b43ea7491d1c01fd5d25451a",
+  "measurement_binary_sha256": "0652bab6cdf69fb3dd6f5d9bb20fa096b0212be0b96af1e7be1193410bf26ffd",
+  "collection_script_sha256": "115a5fabec78a2de291f863f3571cca9a12a3d1ff3d327cc52faf9b586bd320c",
+  "start_utc": "2026-12-08T09:58:24.134923+00:00",
+  "resumptions": 0,
+  "end_utc": "2026-12-08T09:58:31.637826+00:00",
+  "elapsed_seconds": 7.502903,
+  "completed": 8192,
+  "outcome_sha256": "636346dd7de29049d2bbbcb33e4b37620d4d5c52fb4e4fbee00792012dc49492"
+}

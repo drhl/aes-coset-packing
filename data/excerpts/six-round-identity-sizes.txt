@@ -1,0 +1,6 @@
+ * [SUITE 2] 6-Round AES-128 Ultra-Low-Data (D = 2^9 CP = 512 plaintexts / D = 2^13 CP):
+ *           Applies 256-Translate/128-Pair Packing + 1-byte diff constraint + 2-list Zero-S-Box
+    printf("[SUITE 2] 6-ROUND AES-128 ULTRA-LOW-DATA (D=2^9 / 2^13 CP, 2-List Zero-S-Box)\n");
+    const int N = 100000, M = 20;
+    for (int t = 0; t < N; t++) {
+        for (int i = 0; i < M; i++) {

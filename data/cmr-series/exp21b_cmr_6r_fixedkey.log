@@ -1,0 +1,84 @@
+====================================================================================================
+EXPERIMENT 21b-CMR (6-ROUND FIXED-KEY REPEATED STRUCTURES): EXACT CMR SMALL-AES SR(6, 4, 4, 4)
+  MODE = FIXED-KEY (1 key x 16 disjoint 2^16 diag structs) | PRE_PER_DSET = 128 | RUN_SEED = 0x000c3621b0000016 | GPUS = 2
+  Cipher spec: GF(2^4)/(X^4+X+1), CMR S-box 6B542E7A9DFC3108 (0 fixed pts), cyclic RotWord, last_mc=True
+  GPU 0: NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition (SM 12.0, 188 SMs, 95.0 GiB VRAM)
+  GPU 1: NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition (SM 12.0, 188 SMs, 95.0 GiB VRAM)
+  Per-trial CSV log: cmr-series/exp21b_cmr_6r_fixedkey_perstruct.csv
+====================================================================================================
+[Self-Check 1] Exact SR(6,4,4,4) K_6 -> K_0 inverse key schedule: 2000 / 2000 PASS!
+[Offline] Packed (mc=4, c=0,1,2,3): 1048111 entries (8.50 MiB packed / 19.99 MiB RAM) in 0.06 s
+[Offline] Bao-A1 (mc=3, c=0,0,0)  : 16765536 entries (143.90 MiB packed / 255.87 MiB RAM) in 0.50 s
+[Self-Check 2] R1 diagonal partitioning bijection W^1[0..3]=(w0,d1,d2,d3): 65536 / 65536 PASS!
+[Self-Check 3+4] 1:1 CPU-vs-GPU + Live 6R Full-Key Recovery (Packed, 32 K0s incl. true K0): matches=7, rec=1, key_ok=1, wrong=0, fp36_wk0=7804 -> 0 DIFFS PASS!
+[Self-Check 3+4] 1:1 CPU-vs-GPU + Live 6R Full-Key Recovery (Bao-A1, 32 K0s incl. true K0): matches=2, rec=1, key_ok=1, wrong=0, fp36_wk0=127084 -> 0 DIFFS PASS!
+
+[Fixed-Key Setup] Blind fixed key mk = 433579120a99c854 | 16 pairwise-distinct 48-bit inactive constants verified!
+
+[Struct  1/16] mk=433579120a99c854 c48=97076ab9585d | Pack: raw=1 rec=1 ok=1 wrong=0 fp48=3970 (133.2s+1.5s KR) | BaoA1: raw=0 rec=0 ok=0 wrong=0 fp52=4073 (92.0s+1.6s KR) | ETA=57.1 min
+[Struct  2/16] mk=433579120a99c854 c48=814e3ddc71c4 | Pack: raw=1 rec=1 ok=1 wrong=0 fp48=4026 (132.9s+1.6s KR) | BaoA1: raw=1 rec=1 ok=1 wrong=0 fp52=4068 (92.0s+1.6s KR) | ETA=53.2 min
+[Struct  3/16] mk=433579120a99c854 c48=2d95b0b77306 | Pack: raw=1 rec=1 ok=1 wrong=0 fp48=4041 (132.8s+1.6s KR) | BaoA1: raw=1 rec=1 ok=1 wrong=0 fp52=4065 (92.0s+1.6s KR) | ETA=49.4 min
+[Struct  4/16] mk=433579120a99c854 c48=41cfc57cdb28 | Pack: raw=1 rec=1 ok=1 wrong=0 fp48=4100 (132.8s+1.6s KR) | BaoA1: raw=1 rec=1 ok=1 wrong=0 fp52=4153 (92.0s+1.6s KR) | ETA=45.6 min
+[Struct  5/16] mk=433579120a99c854 c48=24f6698cebce | Pack: raw=1 rec=1 ok=1 wrong=0 fp48=4067 (132.7s+1.6s KR) | BaoA1: raw=0 rec=0 ok=0 wrong=0 fp52=4007 (92.0s+1.5s KR) | ETA=41.8 min
+[Struct  6/16] mk=433579120a99c854 c48=b7f62eb485b2 | Pack: raw=0 rec=0 ok=0 wrong=0 fp48=3972 (132.9s+1.5s KR) | BaoA1: raw=1 rec=1 ok=1 wrong=0 fp52=4072 (92.0s+1.6s KR) | ETA=38.0 min
+[Struct  7/16] mk=433579120a99c854 c48=ec3eefe15665 | Pack: raw=1 rec=1 ok=1 wrong=0 fp48=4023 (132.8s+1.6s KR) | BaoA1: raw=1 rec=1 ok=1 wrong=0 fp52=4057 (92.0s+1.6s KR) | ETA=34.2 min
+[Struct  8/16] mk=433579120a99c854 c48=b713f21d8d6b | Pack: raw=1 rec=1 ok=1 wrong=0 fp48=4150 (132.8s+1.6s KR) | BaoA1: raw=1 rec=1 ok=1 wrong=0 fp52=4086 (92.0s+1.6s KR) | ETA=30.4 min
+[Struct  9/16] mk=433579120a99c854 c48=6ee24d5609bf | Pack: raw=1 rec=1 ok=1 wrong=0 fp48=4037 (132.8s+1.6s KR) | BaoA1: raw=0 rec=0 ok=0 wrong=0 fp52=4114 (92.0s+1.6s KR) | ETA=26.6 min
+[Struct 10/16] mk=433579120a99c854 c48=ab7c0686fb27 | Pack: raw=1 rec=1 ok=1 wrong=0 fp48=4027 (132.8s+1.6s KR) | BaoA1: raw=0 rec=0 ok=0 wrong=0 fp52=4153 (92.0s+1.6s KR) | ETA=22.8 min
+[Struct 11/16] mk=433579120a99c854 c48=e2f28d79ceee | Pack: raw=0 rec=0 ok=0 wrong=0 fp48=4178 (132.8s+1.6s KR) | BaoA1: raw=1 rec=1 ok=1 wrong=0 fp52=4017 (92.0s+1.6s KR) | ETA=19.0 min
+[Struct 12/16] mk=433579120a99c854 c48=3e78f1ea9e21 | Pack: raw=1 rec=1 ok=1 wrong=0 fp48=4146 (132.8s+1.6s KR) | BaoA1: raw=1 rec=1 ok=1 wrong=0 fp52=4141 (92.0s+1.6s KR) | ETA=15.2 min
+[Struct 13/16] mk=433579120a99c854 c48=4e529c9e68c2 | Pack: raw=1 rec=1 ok=1 wrong=0 fp48=4096 (132.7s+1.6s KR) | BaoA1: raw=1 rec=1 ok=1 wrong=0 fp52=4113 (92.0s+1.6s KR) | ETA=11.4 min
+[Struct 14/16] mk=433579120a99c854 c48=f04b73dc5f26 | Pack: raw=1 rec=1 ok=1 wrong=0 fp48=4012 (132.8s+1.6s KR) | BaoA1: raw=1 rec=1 ok=1 wrong=0 fp52=4055 (92.0s+1.6s KR) | ETA=7.6 min
+[Struct 15/16] mk=433579120a99c854 c48=dd2a9beea2fb | Pack: raw=0 rec=0 ok=0 wrong=0 fp48=4031 (132.7s+1.6s KR) | BaoA1: raw=0 rec=0 ok=0 wrong=0 fp52=4123 (92.0s+1.6s KR) | ETA=3.8 min
+[Struct 16/16] mk=433579120a99c854 c48=0ced0dba57ea | Pack: raw=0 rec=0 ok=0 wrong=0 fp48=3995 (132.8s+1.6s KR) | BaoA1: raw=0 rec=0 ok=0 wrong=0 fp52=4034 (92.0s+1.6s KR) | ETA=0.0 min
+
+====================================================================================================
+COMPLETED 16 PAIRED 6-ROUND CMR SR(6,4,4,4) FIXED-KEY STRUCTURES IN 3647.98 s (60.80 min) ACROSS 2 GPUS + 48 CPU THREADS
+====================================================================================================
+  [Funnel] Packed    : raw=12/16 | rec=12/16 (col_bkt=7) | key_ok=12/16 (75.00%) | wrong=0 | false_48b_rejected=64872 | avg 132.8s GPU + 1.6s KR
+  [Funnel] Scaled-Bao: raw=10/16 | rec=10/16 (col_bkt=8) | key_ok=10/16 (62.50%) | wrong=0 | false_52b_rejected=65333 | avg 92.0s GPU + 1.6s KR
+  [Paired 2x2] both_ok=8 | only_packed=4 | only_bao=2 | both_fail=2
+
+----------------------------------------------------------------------------------------------------
+[6R FP AUDIT] 6-Round CMR Packed (mc=4, c=0,1,2,3, D=2^16, 16 translates) (mc=4, |H|=1048111, N=16 keys, B=2000 key-cluster bootstrap)
+----------------------------------------------------------------------------------------------------
+  b=36b (M=13) | POST(all):    268324406 / 1.8439e+19 (exp 268316840.78, rel=1.0000, boot95 [0.9999, 1.0001])
+               |   wrong-K0:    268320435 (rel=1.0000) | true-K0:     3971 / 2.813e+14 (exp 4093.38, rel=0.9701)
+               | PRE (all) :      8384727 / 5.7621e+17 (exp  8384888.00, rel=1.0000, boot95 [0.9993, 1.0007])
+               | POST/PRE  = 1.0000 (key-boot 95% CI [0.9994, 1.0007], valid=2000/2000)
+  b=40b (M=14) | POST(all):     16770681 / 1.8439e+19 (exp 16769802.55, rel=1.0001, boot95 [0.9995, 1.0006])
+               |   wrong-K0:     16770446 (rel=1.0001) | true-K0:      235 / 2.813e+14 (exp 255.84, rel=0.9186)
+               | PRE (all) :       523712 / 5.7621e+17 (exp   524055.50, rel=0.9993, boot95 [0.9962, 1.0023])
+               | POST/PRE  = 1.0007 (key-boot 95% CI [0.9976, 1.0040], valid=2000/2000)
+  b=44b (M=15) | POST(all):      1047918 / 1.8439e+19 (exp  1048112.66, rel=0.9998, boot95 [0.9986, 1.0011])
+               |   wrong-K0:      1047903 (rel=0.9998) | true-K0:       15 / 2.813e+14 (exp 15.99, rel=0.9381)
+               | PRE (all) :        32784 / 5.7621e+17 (exp    32753.47, rel=1.0009, boot95 [0.9923, 1.0105])
+               | POST/PRE  = 0.9989 (key-boot 95% CI [0.9892, 1.0078], valid=2000/2000)
+  b=48b (M=16) | POST(all):        64872 / 1.8439e+19 (exp    65507.04, rel=0.9903, boot95 [0.9832, 0.9981])
+               |   wrong-K0:        64871 (rel=0.9903) | true-K0:        1 / 2.813e+14 (exp 1.00, rel=1.0006)
+               | PRE (all) :         2023 / 5.7621e+17 (exp     2047.09, rel=0.9882, boot95 [0.9560, 1.0219])
+               | POST/PRE  = 1.0021 (key-boot 95% CI [0.9684, 1.0376], valid=2000/2000)
+
+----------------------------------------------------------------------------------------------------
+[6R FP AUDIT] 6-Round CMR Scaled-Bao A1 (mc=3, c=0,0,0, D=2^16, 1 translate) (mc=3, |H|=16765536, N=16 keys, B=2000 key-cluster bootstrap)
+----------------------------------------------------------------------------------------------------
+  b=36b (M=12) | POST(all):   4291897298 / 2.9494e+20 (exp 4291891727.48, rel=1.0000, boot95 [1.0000, 1.0000])
+               |   wrong-K0:   4291831864 (rel=1.0000) | true-K0:    65434 / 4.502e+15 (exp 65512.68, rel=0.9988)
+               | PRE (all) :    134158782 / 9.2170e+18 (exp 134124288.00, rel=1.0003, boot95 [1.0001, 1.0004])
+               | POST/PRE  = 0.9997 (key-boot 95% CI [0.9996, 0.9999], valid=2000/2000)
+  b=40b (M=13) | POST(all):    268254548 / 2.9494e+20 (exp 268243232.97, rel=1.0000, boot95 [1.0000, 1.0001])
+               |   wrong-K0:    268250449 (rel=1.0000) | true-K0:     4099 / 4.502e+15 (exp 4094.54, rel=1.0011)
+               | PRE (all) :      8384854 / 9.2170e+18 (exp  8382768.00, rel=1.0002, boot95 [0.9997, 1.0008])
+               | POST/PRE  = 0.9998 (key-boot 95% CI [0.9992, 1.0004], valid=2000/2000)
+  b=44b (M=14) | POST(all):     16760495 / 2.9494e+20 (exp 16765202.06, rel=0.9997, boot95 [0.9992, 1.0002])
+               |   wrong-K0:     16760241 (rel=0.9997) | true-K0:      254 / 4.502e+15 (exp 255.91, rel=0.9925)
+               | PRE (all) :       524382 / 9.2170e+18 (exp   523923.00, rel=1.0009, boot95 [0.9986, 1.0030])
+               | POST/PRE  = 0.9988 (key-boot 95% CI [0.9967, 1.0013], valid=2000/2000)
+  b=48b (M=15) | POST(all):      1047403 / 2.9494e+20 (exp  1047825.13, rel=0.9996, boot95 [0.9976, 1.0017])
+               |   wrong-K0:      1047396 (rel=0.9996) | true-K0:        7 / 4.502e+15 (exp 15.99, rel=0.4377)
+               | PRE (all) :        32723 / 9.2170e+18 (exp    32745.19, rel=0.9993, boot95 [0.9876, 1.0101])
+               | POST/PRE  = 1.0003 (key-boot 95% CI [0.9900, 1.0119], valid=2000/2000)
+  b=52b (M=16) | POST(all):        65333 / 2.9494e+20 (exp    65489.07, rel=0.9976, boot95 [0.9921, 1.0029])
+               |   wrong-K0:        65331 (rel=0.9976) | true-K0:        2 / 4.502e+15 (exp 1.00, rel=2.0007)
+               | PRE (all) :         1980 / 9.2170e+18 (exp     2046.57, rel=0.9675, boot95 [0.9289, 1.0119])
+               | POST/PRE  = 1.0312 (key-boot 95% CI [0.9826, 1.0756], valid=2000/2000)

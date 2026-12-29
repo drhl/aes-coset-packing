@@ -1,0 +1,7 @@
+  Baseline Ref: Bao26: D=2^44, On=2^112.7 Enc / 2^117 MA, Off=2^113.9 Enc / 2^117 MA, Mem=2^116.8
+  Offline: S-box Enc = 2^74.1 | Full arithmetic < 2^113.9 | Med MA < 2^116.2 | Huge MA = 2^116.0 rand (2^116.0 incl seq)
+  Online:  Enc = 2^112.7 (KR = 2^8.0 FP x 2^64.0 = 2^72.0) | Small MA = 2^117.0 | Med MA = 0 | Huge MA = 2^108.0 rand (2^108.0 incl seq)
+  Memory:  H = 2^116.0 x 27B/16 = 2^116.75 states | Aux = 2^42.6 | Total < 2^116.8 states
+  Offline: S-box Enc = 2^78.3 | XOR-incl Enc = 2^112.0 | Med MA = 2^116.0 | Huge MA = 2^116.0 rand (2^116.0 incl seq)
+  Online:  Enc = 2^114.7 (KR = 2^-8.0 FP x 2^48.0 = 2^40.0) | Small MA = 0 | Med MA = 2^117.0 | Huge MA = 2^116.0 rand (2^116.0 incl seq)
+  Memory:  H = 2^116.0 x 30B/16 = 2^116.91 states | Aux = 2^41.0 | Total = 2^116.91 states

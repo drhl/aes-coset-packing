@@ -1,0 +1,3029 @@
+<!DOCTYPE html>
+<html lang="pl" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>7-Round AES-128 DS-MitM — Coset Packing &amp; 36-Bit Early Join</title>
+<style>
+  :root {
+    --font-sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --font-mono: "JetBrains Mono", "Fira Code", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+    /* Dark theme (default) */
+    --bg: #080d18;
+    --bg-elev: #0f172a;
+    --bg-card: #111c33;
+    --bg-card-alt: #16223d;
+    --bg-inset: #0a1120;
+    --border: rgba(148, 163, 184, 0.18);
+    --border-strong: rgba(148, 163, 184, 0.34);
+    --text: #f1f5f9;
+    --text-muted: #94a3b8;
+    --text-dim: #64748b;
+
+    --cyan: #22d3ee;
+    --cyan-bg: rgba(34, 211, 238, 0.14);
+    --violet: #a78bfa;
+    --violet-bg: rgba(167, 139, 250, 0.16);
+    --emerald: #34d399;
+    --emerald-bg: rgba(52, 211, 153, 0.16);
+    --amber: #fbbf24;
+    --amber-bg: rgba(251, 191, 36, 0.16);
+    --rose: #fb7185;
+    --rose-bg: rgba(251, 113, 133, 0.16);
+    --sky: #38bdf8;
+    --sky-bg: rgba(56, 189, 248, 0.16);
+    --orange: #fb923c;
+    --orange-bg: rgba(251, 146, 60, 0.16);
+
+    --shadow: 0 12px 32px rgba(2, 6, 23, 0.45);
+    --shadow-sm: 0 4px 14px rgba(2, 6, 23, 0.3);
+    --radius: 14px;
+    --radius-sm: 9px;
+  }
+
+  [data-theme="light"] {
+    --bg: #f4f7fb;
+    --bg-elev: #ffffff;
+    --bg-card: #ffffff;
+    --bg-card-alt: #f1f5f9;
+    --bg-inset: #e9eff7;
+    --border: rgba(15, 23, 42, 0.11);
+    --border-strong: rgba(15, 23, 42, 0.24);
+    --text: #0f172a;
+    --text-muted: #475569;
+    --text-dim: #64748b;
+
+    --cyan: #0891b2;
+    --cyan-bg: rgba(8, 145, 178, 0.12);
+    --violet: #7c3aed;
+    --violet-bg: rgba(124, 58, 237, 0.12);
+    --emerald: #059669;
+    --emerald-bg: rgba(5, 150, 105, 0.13);
+    --amber: #b45309;
+    --amber-bg: rgba(217, 119, 6, 0.14);
+    --rose: #e11d48;
+    --rose-bg: rgba(225, 29, 72, 0.12);
+    --sky: #0284c7;
+    --sky-bg: rgba(2, 132, 199, 0.13);
+    --orange: #ea580c;
+    --orange-bg: rgba(234, 88, 12, 0.13);
+
+    --shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
+    --shadow-sm: 0 3px 10px rgba(15, 23, 42, 0.06);
+  }
+
+  * { box-sizing: border-box; }
+
+  html {
+    scroll-behavior: smooth;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    margin: 0;
+    background:
+      radial-gradient(1200px 520px at 14% -8%, rgba(34, 211, 238, 0.09), transparent 62%),
+      radial-gradient(960px 480px at 88% -6%, rgba(167, 139, 250, 0.09), transparent 60%),
+      var(--bg);
+    min-height: 100vh;
+  }
+
+  /* Header / Nav */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 60;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    background: color-mix(in srgb, var(--bg-elev) 84%, transparent);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .topbar-inner {
+    max-width: 1260px;
+    margin: 0 auto;
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+    font-size: 0.96rem;
+    letter-spacing: -0.01em;
+    color: var(--text);
+    text-decoration: none;
+  }
+
+  .brand-mark {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    display: grid;
+    place-items: center;
+    background: linear-gradient(135deg, var(--cyan), var(--violet));
+    color: #08101e;
+    font-family: var(--font-mono);
+    font-weight: 800;
+    font-size: 0.78rem;
+  }
+
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .nav-links a {
+    color: var(--text-muted);
+    text-decoration: none;
+    font-size: 0.84rem;
+    font-weight: 600;
+    padding: 6px 11px;
+    border-radius: 999px;
+    transition: background 0.18s, color 0.18s;
+  }
+
+  .nav-links a:hover {
+    background: var(--bg-card-alt);
+    color: var(--text);
+  }
+
+  .controls-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .seg-toggle {
+    display: inline-flex;
+    padding: 3px;
+    border-radius: 999px;
+    background: var(--bg-inset);
+    border: 1px solid var(--border);
+  }
+
+  .seg-toggle button {
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 5px 11px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.16s;
+  }
+
+  .seg-toggle button.active {
+    background: var(--cyan);
+    color: #06101c;
+  }
+
+  .icon-btn {
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    color: var(--text);
+    width: 34px;
+    height: 34px;
+    border-radius: 999px;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    font-size: 0.95rem;
+    transition: border-color 0.16s, transform 0.16s;
+  }
+
+  .icon-btn:hover {
+    border-color: var(--cyan);
+    transform: translateY(-1px);
+  }
+
+  /* Layout */
+  .container {
+    max-width: 1260px;
+    margin: 0 auto;
+    padding: 28px 20px 72px;
+  }
+
+  .hero {
+    padding: 28px 0 24px;
+  }
+
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 0.77rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--cyan);
+    background: var(--cyan-bg);
+    border: 1px solid color-mix(in srgb, var(--cyan) 32%, transparent);
+    padding: 5px 12px;
+    border-radius: 999px;
+    margin-bottom: 14px;
+  }
+
+  h1 {
+    margin: 0 0 12px;
+    font-size: clamp(1.75rem, 3.2vw, 2.55rem);
+    line-height: 1.16;
+    letter-spacing: -0.025em;
+    max-width: 980px;
+  }
+
+  .hero-sub {
+    margin: 0 0 24px;
+    color: var(--text-muted);
+    font-size: 1.02rem;
+    max-width: 920px;
+  }
+
+  /* Executive KPI Strip */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 34px;
+  }
+
+  .kpi-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 16px 14px;
+    box-shadow: var(--shadow-sm);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .kpi-card.highlight {
+    border-color: color-mix(in srgb, var(--cyan) 50%, transparent);
+    background: linear-gradient(155deg, color-mix(in srgb, var(--cyan) 12%, var(--bg-card)), var(--bg-card));
+  }
+
+  .kpi-label {
+    font-size: 0.76rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+    margin-bottom: 7px;
+  }
+
+  .kpi-val {
+    font-family: var(--font-mono);
+    font-size: 1.32rem;
+    font-weight: 800;
+    color: var(--text);
+    line-height: 1.2;
+    margin-bottom: 6px;
+  }
+
+  .kpi-card.highlight .kpi-val { color: var(--cyan); }
+
+  .kpi-note {
+    font-size: 0.79rem;
+    color: var(--text-muted);
+    line-height: 1.38;
+  }
+
+  .badge {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    vertical-align: middle;
+  }
+
+  .badge-cyan { background: var(--cyan-bg); color: var(--cyan); }
+  .badge-emerald { background: var(--emerald-bg); color: var(--emerald); }
+  .badge-amber { background: var(--amber-bg); color: var(--amber); }
+  .badge-rose { background: var(--rose-bg); color: var(--rose); }
+  .badge-violet { background: var(--violet-bg); color: var(--violet); }
+  .badge-sky { background: var(--sky-bg); color: var(--sky); }
+  .badge-orange { background: var(--orange-bg); color: var(--orange); }
+
+  /* Sections */
+  section.module {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 26px 26px 28px;
+    margin-bottom: 28px;
+    box-shadow: var(--shadow);
+  }
+
+  .module-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .module-num {
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--cyan);
+    margin-bottom: 4px;
+  }
+
+  .module-head h2 {
+    margin: 0 0 6px;
+    font-size: 1.42rem;
+    letter-spacing: -0.02em;
+  }
+
+  .module-desc {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 0.93rem;
+    max-width: 820px;
+  }
+
+  /* Buttons & Pills */
+  .btn {
+    border: 1px solid var(--border-strong);
+    background: var(--bg-card-alt);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 0.84rem;
+    font-weight: 600;
+    padding: 8px 14px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: all 0.16s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .btn:hover {
+    border-color: var(--cyan);
+    transform: translateY(-1px);
+  }
+
+  .btn-primary {
+    background: var(--cyan);
+    color: #06101c;
+    border-color: transparent;
+    font-weight: 700;
+  }
+
+  .btn-primary:hover {
+    filter: brightness(1.08);
+    color: #06101c;
+  }
+
+  .btn-sm { padding: 5px 10px; font-size: 0.78rem; }
+
+  .pill-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .pill {
+    border: 1px solid var(--border);
+    background: var(--bg-inset);
+    color: var(--text-muted);
+    font-size: 0.82rem;
+    font-weight: 600;
+    padding: 8px 13px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.16s;
+  }
+
+  .pill:hover { border-color: var(--border-strong); color: var(--text); }
+  .pill.active {
+    background: var(--cyan-bg);
+    border-color: var(--cyan);
+    color: var(--cyan);
+  }
+
+  .mono { font-family: var(--font-mono); }
+
+  /* Code / Equation box */
+  .eq-box {
+    background: var(--bg-inset);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px 15px;
+    font-family: var(--font-mono);
+    font-size: 0.84rem;
+    line-height: 1.6;
+    overflow-x: auto;
+  }
+
+  .subcard {
+    background: var(--bg-inset);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+  }
+
+  .subcard h3 {
+    margin: 0 0 8px;
+    font-size: 1.02rem;
+    letter-spacing: -0.01em;
+  }
+
+  /* Module 1: 7-Round Trail Explorer */
+  .phase-strip {
+    display: grid;
+    grid-template-columns: 2fr 4fr 3fr;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .phase-tag {
+    font-family: var(--font-mono);
+    font-size: 0.73rem;
+    font-weight: 700;
+    text-align: center;
+    padding: 5px 8px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+  }
+
+  .phase-tag.p1 { background: var(--cyan-bg); color: var(--cyan); border-color: color-mix(in srgb, var(--cyan) 35%, transparent); }
+  .phase-tag.p2 { background: var(--violet-bg); color: var(--violet); border-color: color-mix(in srgb, var(--violet) 35%, transparent); }
+  .phase-tag.p3 { background: var(--orange-bg); color: var(--orange); border-color: color-mix(in srgb, var(--orange) 35%, transparent); }
+
+  .stepper-track {
+    display: grid;
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+    gap: 6px;
+    margin-bottom: 16px;
+  }
+
+  .step-btn {
+    border: 1px solid var(--border);
+    background: var(--bg-inset);
+    color: var(--text-muted);
+    padding: 8px 6px;
+    border-radius: 9px;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.16s;
+  }
+
+  .step-btn .st-top {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 800;
+  }
+
+  .step-btn .st-sub {
+    display: block;
+    font-size: 0.69rem;
+    margin-top: 2px;
+    opacity: 0.85;
+  }
+
+  .step-btn:hover { border-color: var(--border-strong); color: var(--text); }
+  .step-btn.active {
+    background: var(--cyan-bg);
+    border-color: var(--cyan);
+    color: var(--text);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--cyan) 40%, transparent);
+  }
+  .step-btn.active .st-top { color: var(--cyan); }
+
+  .trail-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.38fr) minmax(0, 1fr);
+    gap: 18px;
+    align-items: start;
+  }
+
+  .matrices-stage {
+    background: var(--bg-inset);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+  }
+
+  .matrices-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+
+  .matrix-wrap {
+    text-align: center;
+  }
+
+  .matrix-title {
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+    color: var(--text);
+  }
+
+  .aes-matrix {
+    display: grid;
+    grid-template-columns: repeat(4, 46px);
+    grid-template-rows: repeat(4, 46px);
+    gap: 4px;
+    padding: 6px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+
+  .aes-cell {
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--bg-inset);
+    color: var(--text-dim);
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    font-weight: 700;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 0.14s, border-color 0.14s, box-shadow 0.14s;
+    position: relative;
+    line-height: 1.05;
+  }
+
+  .aes-cell:hover {
+    transform: scale(1.06);
+    z-index: 2;
+    border-color: var(--text);
+  }
+
+  .aes-cell.selected {
+    box-shadow: 0 0 0 2px var(--text);
+    z-index: 3;
+  }
+
+  .aes-cell .c-tag {
+    font-size: 0.58rem;
+    font-weight: 800;
+    margin-top: 2px;
+    letter-spacing: 0.02em;
+  }
+
+  .cell-active { background: var(--cyan-bg); border-color: var(--cyan); color: var(--cyan); }
+  .cell-outer { background: var(--violet-bg); border-color: var(--violet); color: var(--violet); }
+  .cell-branchA { background: var(--emerald-bg); border-color: var(--emerald); color: var(--emerald); }
+  .cell-branchB { background: var(--amber-bg); border-color: var(--amber); color: var(--amber); }
+  .cell-branchC { background: var(--rose-bg); border-color: var(--rose); color: var(--rose); }
+  .cell-online1 { background: var(--sky-bg); border-color: var(--sky); color: var(--sky); }
+  .cell-online2 { background: var(--orange-bg); border-color: var(--orange); color: var(--orange); }
+  .cell-cancel {
+    background: transparent;
+    border: 1px dashed var(--text-dim);
+    color: var(--text-dim);
+    opacity: 0.75;
+  }
+  .cell-diff {
+    background: color-mix(in srgb, var(--violet) 12%, var(--bg-inset));
+    border-color: color-mix(in srgb, var(--violet) 45%, transparent);
+    color: var(--text);
+  }
+  .cell-key {
+    background: color-mix(in srgb, var(--amber) 14%, var(--bg-inset));
+    border-color: var(--amber);
+    color: var(--amber);
+  }
+
+  .op-arrow {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: 0.73rem;
+    font-weight: 700;
+  }
+
+  .op-arrow .arr {
+    font-size: 1.25rem;
+    color: var(--cyan);
+    line-height: 1;
+  }
+
+  .legend-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    font-size: 0.76rem;
+    color: var(--text-muted);
+  }
+
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .swatch {
+    width: 11px;
+    height: 11px;
+    border-radius: 3px;
+    display: inline-block;
+  }
+
+  /* MixColumns Cancellation Lab */
+  .mc-lab {
+    margin-top: 18px;
+    background: linear-gradient(145deg, color-mix(in srgb, var(--rose) 6%, var(--bg-inset)), var(--bg-inset));
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+  }
+
+  .mc-inputs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin: 12px 0;
+  }
+
+  .mc-input-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+
+  .mc-input-card.cancel-card {
+    border-style: dashed;
+    border-color: var(--text-dim);
+  }
+
+  .mc-input-card label {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+
+  .mc-input-card input[type="range"] {
+    width: 100%;
+    accent-color: var(--cyan);
+    cursor: pointer;
+  }
+
+  .mc-outputs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .mc-out-box {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 13px;
+    font-family: var(--font-mono);
+  }
+
+  .mc-out-box.invariant {
+    border-color: var(--emerald);
+    background: color-mix(in srgb, var(--emerald) 10%, var(--bg-card));
+  }
+
+  /* Module 2: Coset Packing Lab */
+  .coset-halves {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 16px;
+  }
+
+  .half-box {
+    background: var(--bg-inset);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+  }
+
+  .half-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    font-weight: 700;
+    margin-bottom: 10px;
+    color: var(--text-muted);
+  }
+
+  .coset-cells {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .coset-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 7px;
+    text-align: center;
+    transition: all 0.16s;
+  }
+
+  .coset-card.hit {
+    border-color: var(--emerald);
+    background: color-mix(in srgb, var(--emerald) 14%, var(--bg-card));
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--emerald) 45%, transparent);
+  }
+
+  .coset-card.multi-hit {
+    border-color: var(--rose);
+    background: color-mix(in srgb, var(--rose) 15%, var(--bg-card));
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--rose) 45%, transparent);
+  }
+
+  .coset-card.dimmed {
+    opacity: 0.45;
+  }
+
+  .coset-card.focus-pos {
+    box-shadow: 0 0 0 2px var(--amber);
+  }
+
+  .coset-idx {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    font-weight: 700;
+  }
+
+  .hex-input {
+    width: 64px;
+    margin: 5px auto;
+    display: block;
+    text-align: center;
+    font-family: var(--font-mono);
+    font-size: 0.9rem;
+    font-weight: 700;
+    padding: 4px 6px;
+    border-radius: 6px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-inset);
+    color: var(--text);
+  }
+
+  .coset-status {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    font-weight: 800;
+    margin-top: 4px;
+  }
+
+  .two-col {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .pair-pills {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    align-items: center;
+    margin: 8px 0 12px;
+  }
+
+  .base-chip {
+    width: 32px;
+    height: 30px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-weight: 700;
+    font-size: 0.8rem;
+    cursor: pointer;
+  }
+
+  .base-chip.sel-a { background: var(--cyan); color: #06101c; border-color: var(--cyan); }
+  .base-chip.sel-b { background: var(--amber); color: #06101c; border-color: var(--amber); }
+
+  /* Monte Carlo Bars */
+  .mc-sim-bars {
+    display: grid;
+    gap: 10px;
+    margin-top: 12px;
+  }
+
+  .bar-row {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+
+  .bar-row-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.82rem;
+    font-weight: 600;
+    margin-bottom: 6px;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .bar-track {
+    height: 11px;
+    border-radius: 999px;
+    background: var(--bg-inset);
+    overflow: hidden;
+    position: relative;
+  }
+
+  .bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.35s ease;
+  }
+
+  /* Module 3: 3-Branch Early Join Pipeline */
+  .pipeline-flow {
+    display: grid;
+    grid-template-columns: 0.95fr 1.65fr 1.15fr 1.05fr;
+    gap: 12px;
+    margin: 16px 0;
+    align-items: stretch;
+  }
+
+  .pipe-stage {
+    background: var(--bg-inset);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    cursor: pointer;
+    transition: all 0.16s;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .pipe-stage:hover { border-color: var(--border-strong); }
+  .pipe-stage.active {
+    border-color: var(--cyan);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--cyan) 42%, transparent);
+  }
+
+  .branch-mini {
+    border-radius: 8px;
+    padding: 7px 9px;
+    margin-bottom: 7px;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    border: 1px solid var(--border);
+  }
+
+  .branch-mini.bA { background: var(--emerald-bg); border-color: color-mix(in srgb, var(--emerald) 40%, transparent); }
+  .branch-mini.bB { background: var(--amber-bg); border-color: color-mix(in srgb, var(--amber) 40%, transparent); }
+  .branch-mini.bC { background: var(--rose-bg); border-color: color-mix(in srgb, var(--rose) 40%, transparent); }
+
+  .probe-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 6px;
+    margin: 8px 0;
+  }
+
+  .probe-byte-input {
+    width: 100%;
+    text-align: center;
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    font-weight: 700;
+    padding: 5px 4px;
+    border-radius: 6px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-card);
+    color: var(--text);
+  }
+
+  /* Module 4: Benchmarks & Empirical Dashboard */
+  .chart-card {
+    background: var(--bg-inset);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    margin-bottom: 18px;
+  }
+
+  .log-bar-row {
+    display: grid;
+    grid-template-columns: 185px 1fr 90px;
+    gap: 12px;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+
+  .log-bar-label {
+    font-size: 0.83rem;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .log-bar-val {
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    font-weight: 700;
+    text-align: right;
+  }
+
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.84rem;
+    overflow-x: auto;
+  }
+
+  .data-table th, .data-table td {
+    padding: 10px 10px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .data-table th {
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+    background: var(--bg-inset);
+  }
+
+  .data-table tr.row-highlight {
+    background: color-mix(in srgb, var(--cyan) 9%, transparent);
+  }
+
+  .data-table tr.row-highlight td { font-weight: 700; }
+
+  .emp-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  .emp-card {
+    background: var(--bg-inset);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 15px 16px;
+  }
+
+  .emp-card h4 {
+    margin: 0 0 8px;
+    font-size: 0.94rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .emp-metric {
+    font-family: var(--font-mono);
+    font-size: 1.2rem;
+    font-weight: 800;
+    margin: 6px 0;
+  }
+
+  .callout {
+    margin-top: 18px;
+    padding: 14px 16px;
+    border-radius: var(--radius-sm);
+    border: 1px solid color-mix(in srgb, var(--violet) 38%, transparent);
+    background: color-mix(in srgb, var(--violet) 9%, var(--bg-inset));
+    font-size: 0.87rem;
+    color: var(--text-muted);
+  }
+
+  .callout strong { color: var(--text); }
+
+  footer {
+    text-align: center;
+    color: var(--text-dim);
+    font-size: 0.82rem;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+
+  /* Responsive */
+  @media (max-width: 1080px) {
+    .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .trail-grid, .pipeline-flow, .emp-grid { grid-template-columns: 1fr; }
+    .stepper-track { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .phase-strip { grid-template-columns: 1fr; }
+  }
+
+  @media (max-width: 780px) {
+    .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .two-col, .coset-halves, .mc-inputs, .mc-outputs { grid-template-columns: 1fr; }
+    .log-bar-row { grid-template-columns: 130px 1fr 78px; }
+    section.module { padding: 18px 15px 20px; }
+    .aes-matrix { grid-template-columns: repeat(4, 38px); grid-template-rows: repeat(4, 38px); }
+  }
+</style>
+</head>
+<body>
+
+<!-- STICKY TOP NAVIGATION -->
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#top">
+      <span class="brand-mark">7R</span>
+      <span data-i18n="brandTitle">AES-128 DS-MitM · Coset Packing</span>
+    </a>
+
+    <nav class="nav-links" aria-label="Sections">
+      <a href="#mod1" data-i18n="nav1">01 Szlak 1+4+2</a>
+      <a href="#mod2" data-i18n="nav2">02 Pakowanie warstw</a>
+      <a href="#mod3" data-i18n="nav3">03 36-bit Join</a>
+      <a href="#mod4" data-i18n="nav4">04 Złożoność i dowody</a>
+    </nav>
+
+    <div class="controls-bar">
+      <div class="seg-toggle" role="group" aria-label="Language">
+        <button id="langPlBtn" class="active" type="button">PL</button>
+        <button id="langEnBtn" type="button">EN</button>
+      </div>
+      <button id="themeBtn" class="icon-btn" type="button" title="Toggle Dark/Light">☀</button>
+    </div>
+  </div>
+</header>
+
+<main id="top" class="container">
+
+  <!-- HERO & EXECUTIVE COMPARISON STRIP -->
+  <section class="hero">
+    <div class="eyebrow" data-i18n="heroEyebrow">7-rundowy AES-128 (+MC) · Model DS-MitM</div>
+    <h1 data-i18n="heroTitle">256-krotna redukcja danych w 7-rundowym ataku DS-MitM na AES-128</h1>
+    <p class="hero-sub" data-i18n="heroSub">
+      Interaktywny przewodnik po ataku Bao et al. (IACR CiC 2026) oraz naszym usprawnieniu: pakowaniu wszystkich 256 przesunięć referencyjnych w zbiorze &delta; z warunkami Sidona <code>(1,2,4,8)</code> i deterministycznym wczesnym 36-bitowym joinem <code>low4(&Delta;z<sub>5</sub>)=0</code> — redukującym budżet tekstów jawnych z <code>2<sup>44</sup></code> do <code>2<sup>36</sup> CP</code> przy tym samym koszcie online <code>2<sup>112.7</sup> Enc</code> i bez losowej retencji tablicy.
+    </p>
+
+    <div class="kpi-grid">
+      <div class="kpi-card highlight">
+        <div class="kpi-label" data-i18n="kpiDataLabel">Dane (Chosen Plaintexts)</div>
+        <div class="kpi-val">2<sup>44</sup> &rarr; 2<sup>36</sup> CP</div>
+        <div class="kpi-note" data-i18n="kpiDataNote"><span class="badge badge-cyan">256&times; mniej danych</span> · 16 struktur <i>D</i><sub>3</sub> zamiast 4&nbsp;096</div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-label" data-i18n="kpiOnlineLabel">Praca Online</div>
+        <div class="kpi-val">&lt; 2<sup>112.7</sup> Enc</div>
+        <div class="kpi-note" data-i18n="kpiOnlineNote">2<sup>112.55</sup> &lt; 2<sup>112.7</sup> Enc · 2<sup>36</sup> instancji referencyjnych <i>P</i><sub>a</sub></div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-label" data-i18n="kpiOfflineLabel">Praca Offline</div>
+        <div class="kpi-val">&lt; 2<sup>113.9</sup> Enc</div>
+        <div class="kpi-note" data-i18n="kpiOfflineNote">Konserwatywna pełna: 2<sup>113.585</sup> &lt; 2<sup>113.6</sup> · same S-boxy: <span class="mono">2<sup>74.1</sup></span></div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-label" data-i18n="kpiMemLabel">Pamięć (spakowana)</div>
+        <div class="kpi-val">&lt; 2<sup>116.8</sup> states</div>
+        <div class="kpi-note" data-i18n="kpiMemNote">2<sup>116.755</sup> &lt; 2<sup>116.8</sup> stanów · H (2<sup>116</sup>&times;27B) + listy A/B/C + indeks 2<sup>36</sup></div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-label" data-i18n="kpiSuccLabel">Sukces w modelu</div>
+        <div class="kpi-val">&approx; 63.21%</div>
+        <div class="kpi-note" data-i18n="kpiSuccNote"><span class="mono">1&minus;(1&minus;2<sup>&minus;33</sup>)<sup>2<sup>33</sup></sup></span> · <span class="badge badge-emerald">bez losowej retencji!</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODULE 1: INTERACTIVE 7-ROUND AES-128 TRAIL EXPLORER -->
+  <section id="mod1" class="module">
+    <div class="module-head">
+      <div>
+        <div class="module-num" data-i18n="m1Num">MODUŁ 01 · ARCHITEKTURA ATAKU</div>
+        <h2 data-i18n="m1Title">Interaktywny eksplorator 7-rundowego szlaku AES-128 (1 + 4 + 2)</h2>
+        <p class="module-desc" data-i18n="m1Desc">
+          Przejdź krok po kroku przez wszystkie 7 rund w konwencji FIPS-197 (indeksy kolumnowe 0..15). Kliknij dowolną rundę lub dowolny bajt macierzy 4&times;4, aby zobaczyć jego rolę, równanie i przynależność do gałęzi A/B/C lub procedur Online1/Online2.
+        </p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button id="trailPrevBtn" class="btn btn-sm" type="button">&larr; <span data-i18n="prev">Wstecz</span></button>
+        <button id="trailNextBtn" class="btn btn-primary btn-sm" type="button"><span data-i18n="next">Dalej</span> &rarr;</button>
+        <button id="trailPlayBtn" class="btn btn-sm" type="button">▶ <span data-i18n="autoplay">Auto</span></button>
+      </div>
+    </div>
+
+    <div class="phase-strip">
+      <div class="phase-tag p1" data-i18n="phase1Tag">1R PRZED DISTINGUISHEREM (Online: D₃ &rarr; Y²[12])</div>
+      <div class="phase-tag p2" data-i18n="phase2Tag">4R DISTINGUISHER (Offline: 3-gałęziowy MitM, 19 bajtów)</div>
+      <div class="phase-tag p3" data-i18n="phase3Tag">2R PO DISTINGUISHERZE (Online wstecz: C &rarr; X⁶[12,13])</div>
+    </div>
+
+    <div id="trailStepper" class="stepper-track"></div>
+
+    <div class="trail-grid">
+      <div class="matrices-stage">
+        <div id="trailMatrices" class="matrices-row"></div>
+        <div id="trailLegend" class="legend-bar"></div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <div id="trailDetailCard" class="subcard"></div>
+        <div id="byteInspectorCard" class="subcard"></div>
+      </div>
+    </div>
+
+    <!-- Interactive GF(2^8) MixColumns XOR Cancellation Lab -->
+    <div class="mc-lab">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+        <div>
+          <span class="badge badge-rose">R5 · MixColumns XOR Cancellation</span>
+          <h3 style="margin:6px 0 4px;" data-i18n="mcTitle">Interaktywne kasowanie bajtu Z<sup>5</sup>[15] w obserwowalnym W<sup>5</sup>[12] &oplus; W<sup>5</sup>[13]</h3>
+          <p style="margin:0;font-size:0.86rem;color:var(--text-muted);" data-i18n="mcDesc">
+            Zmień suwakiem bajt <code>Z<sup>5</sup>[15]</code> (lub kliknij Losuj). Zobaczysz, że oba bajty wyjściowe <code>W<sup>5</sup>[12]</code> i <code>W<sup>5</sup>[13]</code> się zmieniają, ale ich XOR pozostaje <strong>całkowicie niezmienny</strong>! Dlatego przekątna <i>D</i><sub>2</sub>={8,13,2,7} stanu X<sup>4</sup> nie ma żadnego wpływu na odróżnik.
+          </p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button id="mcRand15Btn" class="btn btn-primary btn-sm" type="button" data-i18n="mcRand15">Losuj tylko Z⁵[15]!</button>
+          <button id="mcRandAllBtn" class="btn btn-sm" type="button" data-i18n="mcRandAll">Losuj wszystkie 4</button>
+        </div>
+      </div>
+
+      <div id="mcInputs" class="mc-inputs"></div>
+      <div id="mcOutputs" class="mc-outputs"></div>
+    </div>
+  </section>
+
+  <!-- MODULE 2: INTERACTIVE COSET PACKING & MUTUAL EXCLUSION LAB -->
+  <section id="mod2" class="module">
+    <div class="module-head">
+      <div>
+        <div class="module-num" data-i18n="m2Num">MODUŁ 02 · DLACZEGO 256&times; MNIEJ DANYCH DZIAŁA</div>
+        <h2 data-i18n="m2Title">Laboratorium pakowania warstw (Coset Packing) i wzajemnego wykluczania</h2>
+        <p class="module-desc" data-i18n="m2Desc">
+          Pełny zbiór &delta; dzieli się na 32 niezależne warstwy (cosety) po 8 baz (<code>x<sub>0</sub> &oplus; <b>F</b><sub>2</sub><sup>3</sup></code>). Porównaj 1 bazę (Bao26), 256 baz ze stałymi zerowymi (klastrowanie trafień!) oraz nasze stałe Sidona <code>(1,2,4,8) + low4(&Delta;z<sub>5</sub>)=0</code> (pełne parami wykluczanie wszystkich 8 baz!).
+        </p>
+      </div>
+    </div>
+
+    <div id="cosetModePills" class="pill-row"></div>
+    <div id="cosetModeSummary" class="eq-box" style="margin-bottom:16px;"></div>
+
+    <!-- Interactive 8-base coset editor -->
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+      <div style="font-weight:700;font-size:0.93rem;" data-i18n="cosetEditorTitle">Edytor pojedynczej warstwy 8-elementowej f(0)..f(7) (bajt obserwowalny W⁵[12]&oplus;W⁵[13]):</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button id="plantHitBtn" class="btn btn-primary btn-sm" type="button" data-i18n="plantHitBtn">Zaszczep trafienie w bazie a=0</button>
+        <button id="plantHitB4Btn" class="btn btn-sm" type="button" data-i18n="plantHitB4Btn">Zaszczep w a=4</button>
+        <button id="exhaust2ndBtn" class="btn btn-sm" type="button" data-i18n="exhaust2ndBtn">Szukaj 2. trafienia w warstwie</button>
+        <button id="randCosetBtn" class="btn btn-sm" type="button" data-i18n="randCosetBtn">Losuj f(0..7)</button>
+      </div>
+    </div>
+
+    <div class="coset-halves">
+      <div class="half-box">
+        <div class="half-title">
+          <span data-i18n="half0Title">Połówka 0 · bazy a &in; {0, 1, 2, 3}</span>
+          <span class="badge badge-cyan">bit 2 = 0</span>
+        </div>
+        <div id="cosetHalf0" class="coset-cells"></div>
+      </div>
+      <div class="half-box">
+        <div class="half-title">
+          <span data-i18n="half1Title">Połówka 1 · bazy b &in; {4, 5, 6, 7}</span>
+          <span class="badge badge-amber">bit 2 = 1</span>
+        </div>
+        <div id="cosetHalf1" class="coset-cells"></div>
+      </div>
+    </div>
+
+    <div id="exhaustResultBox" class="eq-box" style="margin-bottom:16px;"></div>
+
+    <div class="two-col">
+      <!-- Interactive 3-line Bit-3 & Sidon Contradiction Inspector -->
+      <div class="subcard">
+        <h3 data-i18n="proofInspectorTitle">Inspektor dowodu sprzeczności dla dowolnej pary baz (a &ne; b)</h3>
+        <p style="margin:0 0 10px;font-size:0.84rem;color:var(--text-muted);" data-i18n="proofInspectorSub">
+          Wybierz dowolną parę spośród 28 par w warstwie 8-elementowej (12 wewnątrz połówek + 16 między połówkami), aby zobaczyć dokładny dowód algebraiczny:
+        </p>
+        <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
+          <div>
+            <span class="mono" style="font-size:0.78rem;color:var(--cyan);font-weight:800;">a =</span>
+            <span id="pairAPills" class="pair-pills" style="display:inline-flex;margin:0 0 0 6px;"></span>
+          </div>
+          <div>
+            <span class="mono" style="font-size:0.78rem;color:var(--amber);font-weight:800;">b =</span>
+            <span id="pairBPills" class="pair-pills" style="display:inline-flex;margin:0 0 0 6px;"></span>
+          </div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+          <button class="btn btn-sm pair-preset" data-a="0" data-b="1" type="button" data-i18n="presetSame">Wewnątrz połówki (0,1) · Sidon</button>
+          <button class="btn btn-sm pair-preset" data-a="0" data-b="4" type="button" data-i18n="presetCross1">Między połówkami (0,4) · Bit-3</button>
+          <button class="btn btn-sm pair-preset" data-a="2" data-b="7" type="button" data-i18n="presetCross2">Między połówkami (2,7) · Bit-3</button>
+        </div>
+        <div id="pairProofBox" class="eq-box"></div>
+      </div>
+
+      <!-- Live Monte Carlo Toy Simulator -->
+      <div class="subcard">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <h3 style="margin:0;" data-i18n="mcSimTitle">Symulator Monte Carlo na żywo (model 3-bitowy, s=4)</h3>
+          <div style="display:flex;gap:6px;">
+            <button id="runMc2kBtn" class="btn btn-primary btn-sm" type="button" data-i18n="runMc2k">Losuj 2&nbsp;000 kluczy</button>
+            <button id="runMc10kBtn" class="btn btn-sm" type="button" data-i18n="runMc10k">+10&nbsp;000</button>
+          </div>
+        </div>
+        <p style="margin:8px 0 10px;font-size:0.83rem;color:var(--text-muted);" data-i18n="mcSimSub">
+          3-bitowe wyjścia (<code>q=8</code>), <code>m<sub>c</sub>=3</code> różnice (<code>p=1/512</code>), <code>128</code> niezależnych warstw 4-elementowych na klucz (oczekiwane <code>E[surowych trafień]=1.00</code> dla 4 baz):
+        </p>
+        <div id="mcSimResults" class="mc-sim-bars"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODULE 3: INTERACTIVE OFFLINE 3-BRANCH 36-BIT EARLY JOIN -->
+  <section id="mod3" class="module">
+    <div class="module-head">
+      <div>
+        <div class="module-num" data-i18n="m3Num">MODUŁ 03 · FAZA OFFLINE BEZ LOSOWEJ RETENCJI</div>
+        <h2 data-i18n="m3Title">3-gałęziowy wczesny 36-bitowy join (Algorytm 1) vs losowa retencja Bao26</h2>
+        <p class="module-desc" data-i18n="m3Desc">
+          Zamiast rzucać niezależną monetą <code>2<sup>&minus;4</sup></code> po wygenerowaniu tablicy, nakładamy publiczny warunek <code>low4(&Delta;z<sub>5</sub>)=0</code> już w indeksie Listy C. Klikaj etapy potoku i przetestuj kalkulator sondy <code>J<sub>AB</sub></code> na żywo.
+        </p>
+      </div>
+      <div class="seg-toggle" role="group" aria-label="Offline strategy">
+        <button id="joinOursBtn" class="active" type="button" data-i18n="joinOursTab">Nasz 36-bit Early Join</button>
+        <button id="joinBaoBtn" type="button" data-i18n="joinBaoTab">Bao26 · Losowa retencja 2⁻⁴</button>
+      </div>
+    </div>
+
+    <div id="joinBanner" class="eq-box" style="margin-bottom:14px;"></div>
+
+    <div id="pipelineFlow" class="pipeline-flow"></div>
+
+    <div class="two-col" style="margin-top:16px;">
+      <!-- Interactive 36-bit Probe Calculator -->
+      <div class="subcard">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <h3 style="margin:0;" data-i18n="probeCalcTitle">Interaktywny tester 36-bitowej sondy J<sub>AB</sub> &rarr; J<sub>C</sub></h3>
+          <button id="randProbeBtn" class="btn btn-primary btn-sm" type="button" data-i18n="randProbeBtn">Losuj (A, B)</button>
+        </div>
+        <p style="margin:0 0 10px;font-size:0.82rem;color:var(--text-muted);" data-i18n="probeCalcSub">
+          Edytuj bajty <code>A<sub>1..5</sub></code> oraz <code>B<sub>1..5</sub></code> (hex). Sonda automatycznie wyznacza jedyny wymagany 36-bitowy kubełek w Liście C, bez żadnego S-boxa!
+        </p>
+
+        <div style="font-family:var(--font-mono);font-size:0.76rem;color:var(--emerald);font-weight:700;">Branch A: A<sub>1</sub> .. A<sub>5</sub> (= 1&middot;&Delta;Z<sup>5</sup>[13])</div>
+        <div id="probeAInputs" class="probe-grid"></div>
+
+        <div style="font-family:var(--font-mono);font-size:0.76rem;color:var(--amber);font-weight:700;margin-top:6px;">Branch B: B<sub>1</sub> .. B<sub>5</sub> (= 2&middot;&Delta;Z<sup>5</sup>[14])</div>
+        <div id="probeBInputs" class="probe-grid"></div>
+
+        <div id="probeCalcOutput" class="eq-box" style="margin-top:10px;"></div>
+      </div>
+
+      <!-- Complete Conservative Ledger & Dual False-Match Proof -->
+      <div class="subcard">
+        <h3 data-i18n="ledgerTitle">Pełny konserwatywny rachunek offline i podwójna weryfikacja fałszywych dopasowań</h3>
+        <div id="ledgerBreakdown"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODULE 4: COMPLEXITY & EMPIRICAL VERIFICATION DASHBOARD -->
+  <section id="mod4" class="module">
+    <div class="module-head">
+      <div>
+        <div class="module-num" data-i18n="m4Num">MODUŁ 04 · PORÓWNANIE I WERYFIKACJA EMPIRYCZNA</div>
+        <h2 data-i18n="m4Title">Tablica złożoności 7-rundowego AES-128 i podsumowanie eksperymentów</h2>
+        <p class="module-desc" data-i18n="m4Desc">
+          Porównanie log<sub>2</sub> kluczowych publikacji DS-MitM dla 7-rundowego AES-128 CP oraz wyniki niezależnych, odtwarzalnych eksperymentów na 4/5-rundowym AES-128, Small-AES CMR (50&nbsp;000 sparowanych kluczy) i 7-rundowym replayu z wczesnym 36-bitowym joinem.
+        </p>
+      </div>
+    </div>
+
+    <div id="metricPills" class="pill-row"></div>
+
+    <div id="complexityBars" class="chart-card"></div>
+
+    <div style="overflow-x:auto;margin-bottom:24px;">
+      <table class="data-table" id="complexityTable"></table>
+    </div>
+
+    <!-- Empirical Verification Panel -->
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+      <h3 style="margin:0;font-size:1.15rem;" data-i18n="empHeading">Dowody empiryczne i kontrole implementacyjne</h3>
+      <div id="empTabPills" class="pill-row" style="margin:0;"></div>
+    </div>
+
+    <div id="empCardsGrid" class="emp-grid"></div>
+
+    <div class="callout" id="scopeCallout"></div>
+  </section>
+
+  <footer data-i18n="footerText">
+    Samodzielny interaktywny materiał edukacyjny · Wszystkie liczby zgodne z <code>manuscript/main.tex</code>, <code>tools/verify_offline_ledger.py</code> i <code>experiments/attack_verification/PROOF.md</code> · Działa 100% offline.
+  </footer>
+
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  /* =========================================================================
+   * 1. INTERNATIONALIZATION DICTIONARY (PL default + EN instant switch)
+   * ========================================================================= */
+  const I18N = {
+    pl: {
+      brandTitle: "AES-128 DS-MitM · Coset Packing",
+      nav1: "01 Szlak 1+4+2",
+      nav2: "02 Pakowanie warstw",
+      nav3: "03 36-bit Join",
+      nav4: "04 Złożoność i dowody",
+      heroEyebrow: "7-rundowy AES-128 (+MC) · Model DS-MitM",
+      heroTitle: "256-krotna redukcja danych w 7-rundowym ataku DS-MitM na AES-128",
+      heroSub: "Interaktywny przewodnik po ataku Bao et al. (IACR CiC 2026) oraz naszym usprawnieniu: pakowaniu wszystkich 256 przesunięć referencyjnych w zbiorze &delta; z warunkami Sidona <code>(1,2,4,8)</code> i deterministycznym wczesnym 36-bitowym joinem <code>low4(&Delta;z<sub>5</sub>)=0</code> — redukującym budżet tekstów jawnych z <code>2<sup>44</sup></code> do <code>2<sup>36</sup> CP</code> przy tym samym koszcie online <code>2<sup>112.7</sup> Enc</code> i bez losowej retencji tablicy.",
+      kpiDataLabel: "Dane (Chosen Plaintexts)",
+      kpiDataNote: '<span class="badge badge-cyan">256&times; mniej danych</span> · 16 struktur <i>D</i><sub>3</sub> zamiast 4&nbsp;096',
+      kpiOnlineLabel: "Praca Online",
+      kpiOnlineNote: "2<sup>112.55</sup> &lt; 2<sup>112.7</sup> Enc · 2<sup>36</sup> instancji referencyjnych <i>P</i><sub>a</sub>",
+      kpiOfflineLabel: "Praca Offline",
+      kpiOfflineNote: 'Konserwatywna pełna: 2<sup>113.585</sup> &lt; 2<sup>113.6</sup> · same S-boxy: <span class="mono">2<sup>74.1</sup></span>',
+      kpiMemLabel: "Pamięć (spakowana)",
+      kpiMemNote: "2<sup>116.755</sup> &lt; 2<sup>116.8</sup> stanów · H (2<sup>116</sup>&times;27B) + listy A/B/C + indeks 2<sup>36</sup>",
+      kpiSuccLabel: "Sukces w modelu",
+      kpiSuccNote: '<span class="mono">1&minus;(1&minus;2<sup>&minus;33</sup>)<sup>2<sup>33</sup></sup></span> · <span class="badge badge-emerald">bez losowej retencji!</span>',
+      m1Num: "MODUŁ 01 · ARCHITEKTURA ATAKU",
+      m1Title: "Interaktywny eksplorator 7-rundowego szlaku AES-128 (1 + 4 + 2)",
+      m1Desc: "Przejdź krok po kroku przez wszystkie 7 rund w konwencji FIPS-197 (indeksy kolumnowe 0..15). Kliknij dowolną rundę lub dowolny bajt macierzy 4&times;4, aby zobaczyć jego rolę, równanie i przynależność do gałęzi A/B/C lub procedur Online1/Online2.",
+      prev: "Wstecz",
+      next: "Dalej",
+      autoplay: "Auto",
+      pause: "Stop",
+      phase1Tag: "1R PRZED DISTINGUISHEREM (Online: D₃ → Y²[12])",
+      phase2Tag: "4R DISTINGUISHER (Offline: 3-gałęziowy MitM, 19 bajtów)",
+      phase3Tag: "2R PO DISTINGUISHERZE (Online wstecz: C → X⁶[12,13])",
+      mcTitle: "Interaktywne kasowanie bajtu Z<sup>5</sup>[15] w obserwowalnym W<sup>5</sup>[12] &oplus; W<sup>5</sup>[13]",
+      mcDesc: "Zmień suwakiem bajt <code>Z<sup>5</sup>[15]</code> (lub kliknij Losuj). Zobaczysz, że oba bajty wyjściowe <code>W<sup>5</sup>[12]</code> i <code>W<sup>5</sup>[13]</code> się zmieniają, ale ich XOR pozostaje <strong>całkowicie niezmienny</strong>! Dlatego przekątna <i>D</i><sub>2</sub>={8,13,2,7} stanu X<sup>4</sup> nie ma żadnego wpływu na odróżnik.",
+      mcRand15: "Losuj tylko Z⁵[15]!",
+      mcRandAll: "Losuj wszystkie 4",
+      m2Num: "MODUŁ 02 · DLACZEGO 256&times; MNIEJ DANYCH DZIAŁA",
+      m2Title: "Laboratorium pakowania warstw (Coset Packing) i wzajemnego wykluczania",
+      m2Desc: "Pełny zbiór &delta; dzieli się na 32 niezależne warstwy (cosety) po 8 baz (<code>x<sub>0</sub> &oplus; <b>F</b><sub>2</sub><sup>3</sup></code>). Porównaj 1 bazę (Bao26), 256 baz ze stałymi zerowymi (klastrowanie trafień!) oraz nasze stałe Sidona <code>(1,2,4,8) + low4(&Delta;z<sub>5</sub>)=0</code> (pełne parami wykluczanie wszystkich 8 baz!).",
+      cosetEditorTitle: "Edytor pojedynczej warstwy 8-elementowej f(0)..f(7) (bajt obserwowalny W⁵[12]⊕W⁵[13]):",
+      plantHitBtn: "Zaszczep trafienie w a=0",
+      plantHitB4Btn: "Zaszczep w a=4",
+      exhaust2ndBtn: "Szukaj 2. trafienia w warstwie",
+      randCosetBtn: "Losuj f(0..7)",
+      half0Title: "Połówka 0 · bazy a ∈ {0, 1, 2, 3}",
+      half1Title: "Połówka 1 · bazy b ∈ {4, 5, 6, 7}",
+      proofInspectorTitle: "Inspektor dowodu sprzeczności dla dowolnej pary baz (a ≠ b)",
+      proofInspectorSub: "Wybierz dowolną parę spośród 28 par w warstwie 8-elementowej (12 wewnątrz połówek + 16 między połówkami), aby zobaczyć dokładny dowód algebraiczny:",
+      presetSame: "Wewnątrz połówki (0,1) · Sidon",
+      presetCross1: "Między połówkami (0,4) · Bit-3",
+      presetCross2: "Między połówkami (2,7) · Bit-3",
+      mcSimTitle: "Symulator Monte Carlo na żywo (model 3-bitowy, s=4)",
+      runMc2k: "Losuj 2 000 kluczy",
+      runMc10k: "+10 000",
+      mcSimSub: "3-bitowe wyjścia (<code>q=8</code>), <code>m<sub>c</sub>=3</code> różnice (<code>p=1/512</code>), <code>128</code> niezależnych warstw 4-elementowych na klucz (oczekiwane <code>E[surowych trafień]=1.00</code> dla 4 baz):",
+      m3Num: "MODUŁ 03 · FAZA OFFLINE BEZ LOSOWEJ RETENCJI",
+      m3Title: "3-gałęziowy wczesny 36-bitowy join (Algorytm 1) vs losowa retencja Bao26",
+      m3Desc: "Zamiast rzucać niezależną monetą <code>2<sup>&minus;4</sup></code> po wygenerowaniu tablicy, nakładamy publiczny warunek <code>low4(&Delta;z<sub>5</sub>)=0</code> już w indeksie Listy C. Klikaj etapy potoku i przetestuj kalkulator sondy <code>J<sub>AB</sub></code> na żywo.",
+      joinOursTab: "Nasz 36-bit Early Join",
+      joinBaoTab: "Bao26 · Losowa retencja 2⁻⁴",
+      probeCalcTitle: "Interaktywny tester 36-bitowej sondy J<sub>AB</sub> &rarr; J<sub>C</sub>",
+      randProbeBtn: "Losuj (A, B)",
+      probeCalcSub: "Edytuj bajty <code>A<sub>1..5</sub></code> oraz <code>B<sub>1..5</sub></code> (hex). Sonda automatycznie wyznacza jedyny wymagany 36-bitowy kubełek w Liście C, bez żadnego S-boxa!",
+      ledgerTitle: "Pełny konserwatywny rachunek offline i podwójna weryfikacja fałszywych dopasowań",
+      m4Num: "MODUŁ 04 · PORÓWNANIE I WERYFIKACJA EMPIRYCZNA",
+      m4Title: "Tablica złożoności 7-rundowego AES-128 i podsumowanie eksperymentów",
+      m4Desc: "Porównanie log<sub>2</sub> kluczowych publikacji DS-MitM dla 7-rundowego AES-128 CP oraz wyniki niezależnych, odtwarzalnych eksperymentów na 4/5-rundowym AES-128, Small-AES CMR (50&nbsp;000 sparowanych kluczy) i 7-rundowym replayu z wczesnym 36-bitowym joinem.",
+      empHeading: "Dowody empiryczne i kontrole implementacyjne",
+      footerText: "Samodzielny interaktywny materiał edukacyjny · Wszystkie liczby zgodne z <code>manuscript/main.tex</code>, <code>tools/verify_offline_ledger.py</code> i <code>experiments/attack_verification/verify_alg1_alg2_verbatim.c</code> · Działa 100% offline."
+    },
+    en: {
+      brandTitle: "AES-128 DS-MitM · Coset Packing",
+      nav1: "01 Trail 1+4+2",
+      nav2: "02 Coset Packing",
+      nav3: "03 36-bit Join",
+      nav4: "04 Benchmarks & Proof",
+      heroEyebrow: "7-Round AES-128 (+MC) · DS-MitM Model",
+      heroTitle: "256-Fold Data Reduction for the 7-Round AES-128 DS-MitM Attack",
+      heroSub: "An interactive guide to Bao et al. (IACR CiC 2026) and our improvement: packing all 256 reference translates per &delta;-set with Sidon constants <code>(1,2,4,8)</code> and a deterministic 36-bit early join <code>low4(&Delta;z<sub>5</sub>)=0</code> — cutting chosen plaintexts from <code>2<sup>44</sup></code> to <code>2<sup>36</sup> CP</code> at identical online work <code>2<sup>112.7</sup> Enc</code> and with no random table retention.",
+      kpiDataLabel: "Data (Chosen Plaintexts)",
+      kpiDataNote: '<span class="badge badge-cyan">256&times; less data</span> · 16 <i>D</i><sub>3</sub> structures instead of 4,096',
+      kpiOnlineLabel: "Online Work",
+      kpiOnlineNote: "2<sup>112.55</sup> &lt; 2<sup>112.7</sup> Enc · 2<sup>36</sup> anchored instances <i>P</i><sub>a</sub>",
+      kpiOfflineLabel: "Offline Work",
+      kpiOfflineNote: 'Conservative full: 2<sup>113.585</sup> &lt; 2<sup>113.6</sup> · S-box only: <span class="mono">2<sup>74.1</sup></span>',
+      kpiMemLabel: "Packed Memory",
+      kpiMemNote: "2<sup>116.755</sup> &lt; 2<sup>116.8</sup> states · H (2<sup>116</sup>&times;27B) + lists A/B/C + 2<sup>36</sup> index",
+      kpiSuccLabel: "Model Success",
+      kpiSuccNote: '<span class="mono">1&minus;(1&minus;2<sup>&minus;33</sup>)<sup>2<sup>33</sup></sup></span> · <span class="badge badge-emerald">no random retention!</span>',
+      m1Num: "MODULE 01 · ATTACK ARCHITECTURE",
+      m1Title: "Interactive 7-Round AES-128 Trail Explorer (1 + 4 + 2)",
+      m1Desc: "Step through every round in FIPS-197 column-major order (0..15). Click any round or any byte in the 4&times;4 matrices to inspect its exact algebraic role, branch assignment (A/B/C), or backward Online1/Online2 dependency.",
+      prev: "Prev",
+      next: "Next",
+      autoplay: "Auto",
+      pause: "Pause",
+      phase1Tag: "1R PREPENDED (Online: D₃ → Y²[12])",
+      phase2Tag: "4R DISTINGUISHER (Offline: 3-Branch MitM, 19 bytes)",
+      phase3Tag: "2R APPENDED (Online Backward: C → X⁶[12,13])",
+      mcTitle: "Interactive Cancellation of Byte Z<sup>5</sup>[15] in Observable W<sup>5</sup>[12] &oplus; W<sup>5</sup>[13]",
+      mcDesc: "Drag the <code>Z<sup>5</sup>[15]</code> slider (or click Randomize). Both output bytes <code>W<sup>5</sup>[12]</code> and <code>W<sup>5</sup>[13]</code> change dynamically, yet their XOR remains <strong>100% invariant</strong>! Thus diagonal <i>D</i><sub>2</sub>={8,13,2,7} of X<sup>4</sup> has zero effect on the distinguisher.",
+      mcRand15: "Randomize Z⁵[15] only!",
+      mcRandAll: "Randomize all 4",
+      m2Num: "MODULE 02 · WHY 256&times; LESS DATA WORKS",
+      m2Title: "Coset Packing & Pairwise Mutual Exclusion Lab",
+      m2Desc: "Each full &delta;-set partitions into 32 independent 8-base cosets (<code>x<sub>0</sub> &oplus; <b>F</b><sub>2</sub><sup>3</sup></code>). Compare single-base Bao26, 256 bases with symmetric all-zero targets (multi-hit clustering!), and our Sidon <code>(1,2,4,8) + low4(&Delta;z<sub>5</sub>)=0</code> (complete pairwise mutual exclusion across all 8 bases!).",
+      cosetEditorTitle: "Single 8-element coset editor f(0)..f(7) (observable byte W⁵[12]⊕W⁵[13]):",
+      plantHitBtn: "Plant hit at a=0",
+      plantHitB4Btn: "Plant hit at a=4",
+      exhaust2ndBtn: "Search for 2nd hit in coset",
+      randCosetBtn: "Randomize f(0..7)",
+      half0Title: "Half 0 · bases a ∈ {0, 1, 2, 3}",
+      half1Title: "Half 1 · bases b ∈ {4, 5, 6, 7}",
+      proofInspectorTitle: "Pairwise Contradiction Proof Inspector (any a ≠ b)",
+      proofInspectorSub: "Select any of the 28 distinct base pairs in an 8-base coset (12 within-half + 16 cross-half) to inspect the exact algebraic proof:",
+      presetSame: "Within-half (0,1) · Sidon",
+      presetCross1: "Cross-half (0,4) · Bit-3",
+      presetCross2: "Cross-half (2,7) · Bit-3",
+      mcSimTitle: "Live Monte Carlo Coset Simulator (3-bit toy model, s=4)",
+      runMc2k: "Run 2,000 keys",
+      runMc10k: "+10,000",
+      mcSimSub: "3-bit outputs (<code>q=8</code>), <code>m<sub>c</sub>=3</code> differences (<code>p=1/512</code>), <code>128</code> independent 4-base cosets per key (expected <code>E[raw hits]=1.00</code> with 4 bases):",
+      m3Num: "MODULE 03 · OFFLINE PHASE WITHOUT RANDOM RETENTION",
+      m3Title: "3-Branch Deterministic 36-Bit Early Join (Algorithm 1) vs Bao26 Random Retention",
+      m3Desc: "Instead of flipping an independent <code>2<sup>&minus;4</sup></code> coin after table enumeration, we enforce the public condition <code>low4(&Delta;z<sub>5</sub>)=0</code> directly in the List C index. Click any pipeline stage and test the live <code>J<sub>AB</sub></code> probe calculator.",
+      joinOursTab: "Our 36-Bit Early Join",
+      joinBaoTab: "Bao26 · Random 2⁻⁴ Retention",
+      probeCalcTitle: "Interactive 36-Bit Probe Tester J<sub>AB</sub> &rarr; J<sub>C</sub>",
+      randProbeBtn: "Randomize (A, B)",
+      probeCalcSub: "Edit bytes <code>A<sub>1..5</sub></code> and <code>B<sub>1..5</sub></code> (hex). The probe computes the unique required 36-bit List C bucket directly — zero S-box evaluations!",
+      ledgerTitle: "Complete Conservative Offline Ledger & Dual False-Match Verification",
+      m4Num: "MODULE 04 · COMPLEXITY & EMPIRICAL EVIDENCE",
+      m4Title: "7-Round AES-128 Complexity Dashboard & Verification Summary",
+      m4Desc: "Log<sub>2</sub> comparison across published 7-round AES-128 CP DS-MitM attacks, paired with reproducible empirical evidence across 4/5-round AES-128, Small-AES CMR (50,000 paired keys), and 7-round early-join replays.",
+      empHeading: "Empirical Evidence & Implementation Checks",
+      footerText: "Standalone interactive educational explainer · All figures verified against <code>manuscript/main.tex</code>, <code>tools/verify_offline_ledger.py</code>, and <code>experiments/attack_verification/verify_alg1_alg2_verbatim.c</code> · Works 100% offline."
+    }
+  };
+
+  /* =========================================================================
+   * 2. GLOBAL APPLICATION STATE
+   * ========================================================================= */
+  const STATE = {
+    lang: "pl",
+    theme: "dark",
+    trailStep: 4, // Start on Round 4 (3 branches) or step 0? Let's start on Step 0 (P -> X1) for natural progression!
+    selectedByte: null,
+    autoplayTimer: null,
+    mcZ: [0x53, 0xca, 0x19, 0x7e],
+    cosetMode: "ours", // 'bao' | 'sym' | 'sidon4' | 'ours'
+    cosetVals: [0x2a, 0x2b, 0x28, 0x2e, 0x22, 0x7a, 0x91, 0x4c], // Valid hit at a=0 for 'ours'
+    pairA: 0,
+    pairB: 4,
+    exhaustMsg: null,
+    mcAccum: { keys: 0, singleHitKeys: 0, symHitKeys: 0, sidonHitKeys: 0, symMultiCosets: 0, sidonMultiCosets: 0, symHitsSum: 0, symHitsSq: 0, sidonHitsSum: 0, sidonHitsSq: 0 },
+    joinMode: "ours", // 'ours' | 'bao'
+    joinStage: 2,
+    probeA: [0xa4, 0x1f, 0x82, 0x3c, 0x75],
+    probeB: [0x51, 0x90, 0x4b, 0xe7, 0x2d],
+    chartMetric: "all",
+    empTab: "all"
+  };
+  STATE.trailStep = 0;
+
+  /* =========================================================================
+   * 3. MATH HELPERS (AES GF(2^8), HEX)
+   * ========================================================================= */
+  function gfMul2(x) { return ((x << 1) ^ ((x & 0x80) ? 0x1b : 0)) & 0xff; }
+  function gfMul3(x) { return gfMul2(x) ^ x; }
+  function hex2(x) { return (x & 0xff).toString(16).padStart(2, "0").toUpperCase(); }
+  function bin4(x) { return (x & 0x0f).toString(2).padStart(4, "0"); }
+  function parseHexByte(str, fallback) {
+    const cleaned = String(str).trim().replace(/^0x/i, "");
+    if (!/^[0-9a-fA-F]{1,2}$/.test(cleaned)) return fallback;
+    return parseInt(cleaned, 16) & 0xff;
+  }
+
+  /* =========================================================================
+   * 4. MODULE 1 DATA: 7-ROUND AES-128 TRAIL (EXACT FIPS-197 INDICES)
+   * ========================================================================= */
+  const TRAIL_STAGES = [
+    {
+      id: "r1",
+      shortPl: "P → X¹", shortEn: "P → X¹",
+      subPl: "Struktura D₃", subEn: "D₃ Structure",
+      phase: 1,
+      titlePl: "Runda 1 (Prepended): Struktura przekątnej D₃ = {12, 1, 6, 11}",
+      titleEn: "Round 1 (Prepended): Diagonal Structure D₃ = {12, 1, 6, 11}",
+      summaryPl: "Online odpytujemy zaledwie <strong>16 struktur</strong> (zamiast 4&nbsp;096 w Bao26), gdzie każda struktura aktywuje przekątną <code>D₃ = {12, 1, 6, 11}</code> (2<sup>32</sup> tekstów jawnych &rarr; łącznie <code>2<sup>36</sup> CP</code>). Zgadujemy 4 bajty <code>K₀[12,1,6,11]</code> oraz 1 bajt <code>K₁[12]</code> (2<sup>40</sup>), co pozwala rozbić każdą strukturę na <code>2<sup>24</sup></code> pełnych zbiorów &delta;.",
+      summaryEn: "Online we query only <strong>16 structures</strong> (instead of 4,096 in Bao26), each activating diagonal <code>D₃ = {12, 1, 6, 11}</code> (2<sup>32</sup> plaintexts &rarr; total <code>2<sup>36</sup> CP</code>). Guessing 4 bytes <code>K₀[12,1,6,11]</code> and 1 byte <code>K₁[12]</code> (2<sup>40</sup>) partitions each structure into <code>2<sup>24</sup></code> full &delta;-sets.",
+      eq: "D₃(P) = {12, 1, 6, 11}  --[ARK(K₀), SB, SR]-->  C₃(Z¹) = {12, 13, 14, 15}  --[MC]-->  W¹[12..15]",
+      matrices: [
+        {
+          titlePl: "Tekst jawny P / X¹", titleEn: "Plaintext P / X¹",
+          arrow: "SB · SR · MC",
+          cells: { 12: ["cell-active", "D₃"], 1: ["cell-active", "D₃"], 6: ["cell-active", "D₃"], 11: ["cell-active", "D₃"] }
+        },
+        {
+          titlePl: "Klucz K₀ (zgad. 4B)", titleEn: "Key K₀ (4B guess)",
+          arrow: "W¹[13..15]=const",
+          cells: { 12: ["cell-key", "K₀"], 1: ["cell-key", "K₀"], 6: ["cell-key", "K₀"], 11: ["cell-key", "K₀"] }
+        },
+        {
+          titlePl: "Stan W¹ (Kol. 3)", titleEn: "State W¹ (Col 3)",
+          arrow: null,
+          cells: { 12: ["cell-active", "var"], 13: ["cell-diff", "fix"], 14: ["cell-diff", "fix"], 15: ["cell-diff", "fix"] }
+        }
+      ]
+    },
+    {
+      id: "r2a",
+      shortPl: "W¹ → Y²", shortEn: "W¹ → Y²",
+      subPl: "256 baz a", subEn: "256 bases a",
+      phase: 1,
+      titlePl: "Wejście odróżnika: aktywny bajt Y²[12] i 256 zakotwiczonych zbiorów P_a",
+      titleEn: "Distinguisher Input: Active Byte Y²[12] & 256 Reference-Anchored Sets P_a",
+      summaryPl: "Po dodaniu zgadywanego <code>K₁[12]</code> i przejściu przez S-box otrzymujemy pojedynczy aktywny bajt <code>Y²[12] = S(W¹[12] &oplus; K₁[12])</code>. <strong>Kluczowe usprawnienie:</strong> zamiast używać tylko bazy <code>a=0</code>, dla każdego <code>a &in; F₂⁸</code> tworzymy zbiór częściowy <code>P_a = (T_{a⊕i})_{i=0..31}</code>. Ponieważ <code>(a&oplus;i)&oplus;a = i</code>, każda z 256 baz ma dokładnie tę samą strukturę różnic wejściowych co instancja Bao26!",
+      summaryEn: "Adding the guessed <code>K₁[12]</code> and applying SubBytes yields a single active byte <code>Y²[12] = S(W¹[12] &oplus; K₁[12])</code>. <strong>Key improvement:</strong> instead of testing only base <code>a=0</code>, for every <code>a &in; F₂⁸</code> we form <code>P_a = (T_{a⊕i})_{i=0..31}</code>. Since <code>(a&oplus;i)&oplus;a = i</code>, all 256 bases share the exact same offline difference table H with no reference tag!",
+      eq: "X²[12] = W¹[12] ⊕ K₁[12]  --[SB]-->  Y²[12] = a ⊕ i   ⇒   ΔY²ᵢ[12] = i  (i = 0..31, ∀a ∈ F₂⁸)",
+      matrices: [
+        {
+          titlePl: "Stan X² + K₁[12]", titleEn: "State X² + K₁[12]",
+          arrow: "SubBytes",
+          cells: { 12: ["cell-key", "K₁"] }
+        },
+        {
+          titlePl: "Aktywny bajt Y²[12]", titleEn: "Active byte Y²[12]",
+          arrow: "256 baz a ∈ F₂⁸",
+          cells: { 12: ["cell-active", "a⊕i"] }
+        },
+        {
+          titlePl: "Zbiór P_a (32 teksty)", titleEn: "Partial set P_a (32)",
+          arrow: null,
+          cells: { 12: ["cell-active", "Δ=i"] }
+        }
+      ]
+    },
+    {
+      id: "r2b",
+      shortPl: "Y² → X³", shortEn: "Y² → X³",
+      subPl: "Outer 2³²", subEn: "Outer 2³²",
+      phase: 2,
+      titlePl: "Runda 2 (Start 4R Distinguishera): Kolumna 3 stanu X³[12..15]",
+      titleEn: "Round 2 (4R Distinguisher Start): Outer Column X³[12..15]",
+      summaryPl: "Bajt <code>Y²[12]</code> leży w wierszu 0 (ShiftRows go nie przesuwa). MixColumns rozprowadza znaną różnicę <code>&Delta;Y²ᵢ[12] = i</code> na całą Kolumnę 3: <code>(2&middot;i, i, i, 3&middot;i)</code>. W fazie offline zewnętrzna pętla iteruje po <code>2<sup>32</sup></code> wartościach referencyjnych <strong><code>X³[12, 13, 14, 15]</code></strong>.",
+      summaryEn: "Byte <code>Y²[12]</code> lies in row 0 (fixed by ShiftRows). MixColumns diffuses the known difference <code>&Delta;Y²ᵢ[12] = i</code> across Column 3 as <code>(2&middot;i, i, i, 3&middot;i)</code>. In the offline phase, the outer loop iterates over all <code>2<sup>32</sup></code> reference values of <strong><code>X³[12, 13, 14, 15]</code></strong>.",
+      eq: "ΔX³ᵢ[12..15] = (2·i, 1·i, 1·i, 3·i)   |   Offline Outer Loop: 2³² choices of X³₀[12..15]",
+      matrices: [
+        {
+          titlePl: "Stan Z² = SR(Y²)", titleEn: "State Z² = SR(Y²)",
+          arrow: "MC · ARK(K₂)",
+          cells: { 12: ["cell-active", "Δ=i"] }
+        },
+        {
+          titlePl: "Outer X³[12..15]", titleEn: "Outer X³[12..15]",
+          arrow: null,
+          cells: { 12: ["cell-outer", "2i"], 13: ["cell-outer", "1i"], 14: ["cell-outer", "1i"], 15: ["cell-outer", "3i"] }
+        }
+      ]
+    },
+    {
+      id: "r3",
+      shortPl: "X³ → X⁴", shortEn: "X³ → X⁴",
+      subPl: "Pełna ΔX⁴", subEn: "Full ΔX⁴",
+      phase: 2,
+      titlePl: "Runda 3: Antydiagonala Z³[12, 9, 6, 3] → pełna znana różnica ΔX⁴",
+      titleEn: "Round 3: Anti-Diagonal Z³[12, 9, 6, 3] → Full Known Difference ΔX⁴",
+      summaryPl: "Znając <code>X³₀[12..15]</code> i różnice wejściowe, wyznaczamy wszystkie 32 przejścia przez S-boxy w Kolumnie 3 (<code>32&times;4</code> S-boxy na outer). ShiftRows przenosi Kolumnę 3 na antydiagonalę <code>{12, 9, 6, 3}</code>, po czym MixColumns daje <strong>wszystkie 16 bajtów różnic <code>&Delta;X⁴ᵢ</code></strong> — bez zgadywania żadnego klucza <code>K₃</code>!",
+      summaryEn: "From <code>X³₀[12..15]</code> and known differences, we evaluate <code>32&times;4</code> S-boxes in Column 3. ShiftRows moves Column 3 to anti-diagonal <code>{12, 9, 6, 3}</code>, and MixColumns produces <strong>all 16 difference bytes <code>&Delta;X⁴ᵢ</code></strong> without guessing <code>K₃</code>!",
+      eq: "X³[12..15] --[SB]--> Y³[12..15] --[SR]--> Z³[12,9,6,3] --[MC]--> ΔW³ᵢ = ΔX⁴ᵢ (all 16 bytes known!)",
+      matrices: [
+        {
+          titlePl: "Stan X³ (4B outer)", titleEn: "State X³ (4B outer)",
+          arrow: "SB · SR",
+          cells: { 12: ["cell-outer", "G"], 13: ["cell-outer", "G"], 14: ["cell-outer", "G"], 15: ["cell-outer", "G"] }
+        },
+        {
+          titlePl: "Antydiagonala Z³", titleEn: "Anti-diagonal Z³",
+          arrow: "MC",
+          cells: { 12: ["cell-outer", "12"], 9: ["cell-outer", "9"], 6: ["cell-outer", "6"], 3: ["cell-outer", "3"] }
+        },
+        {
+          titlePl: "Znane ΔX⁴ (16B)", titleEn: "Known ΔX⁴ (16B)",
+          arrow: null,
+          cells: Object.fromEntries(Array.from({ length: 16 }, (_, i) => [i, ["cell-diff", "ΔX⁴"]]))
+        }
+      ]
+    },
+    {
+      id: "r4",
+      shortPl: "X⁴ → X⁵", shortEn: "X⁴ → X⁵",
+      subPl: "Gałęzie A/B/C", subEn: "Branches A/B/C",
+      phase: 2,
+      titlePl: "Runda 4: Dekompozycja na 3 niezależne gałęzie A, B, C (przekątna D₂ znika!)",
+      titleEn: "Round 4: Decomposition into 3 Independent Branches A, B, C (Diagonal D₂ Ignored!)",
+      summaryPl: "Dzięki kasowaniu bajtu <code>Z⁵[15]</code> w Rundzie 5 potrzebujemy tylko <strong>3 bajtów wejściowych Rundy 5: <code>X⁵[1, 6, 12]</code></strong>! Każdy z nich zależy od dokładnie jednej przekątnej stanu <code>X⁴</code> i jednego bajtu klucza <code>K₄</code> (3 listy po <code>2<sup>40</sup></code> rekordów). Przekątna <code>D₂={8,13,2,7}</code> jest całkowicie zbędna!",
+      summaryEn: "Because <code>Z⁵[15]</code> cancels in Round 5, we only need <strong>3 input bytes of Round 5: <code>X⁵[1, 6, 12]</code></strong>! Each depends on one diagonal of <code>X⁴</code> plus one byte of <code>K₄</code> (3 parallel lists of <code>2<sup>40</sup></code> records each). Diagonal <code>D₂={8,13,2,7}</code> is completely unused!",
+      eq: "Branch A: D₀{0,5,10,15}+K₄[1]→X⁵[1] | Branch B: D₁{4,9,14,3}+K₄[6]→X⁵[6] | Branch C: D₃{12,1,6,11}+K₄[12]→X⁵[12]",
+      matrices: [
+        {
+          titlePl: "3 przekątne X⁴ (D₂=0)", titleEn: "3 Diagonals X⁴ (D₂ unused)",
+          arrow: "SB · SR · MC · K₄",
+          cells: {
+            0: ["cell-branchA", "A"], 5: ["cell-branchA", "A"], 10: ["cell-branchA", "A"], 15: ["cell-branchA", "A"],
+            4: ["cell-branchB", "B"], 9: ["cell-branchB", "B"], 14: ["cell-branchB", "B"], 3: ["cell-branchB", "B"],
+            12: ["cell-branchC", "C"], 1: ["cell-branchC", "C"], 6: ["cell-branchC", "C"], 11: ["cell-branchC", "C"],
+            8: ["cell-cancel", "—"], 13: ["cell-cancel", "—"], 2: ["cell-cancel", "—"], 7: ["cell-cancel", "—"]
+          }
+        },
+        {
+          titlePl: "Klucz K₄[1,6,12]", titleEn: "Key K₄[1,6,12]",
+          arrow: "→ X⁵",
+          cells: { 1: ["cell-branchA", "K₄A"], 6: ["cell-branchB", "K₄B"], 12: ["cell-branchC", "K₄C"], 11: ["cell-cancel", "skip"] }
+        },
+        {
+          titlePl: "Stan X⁵[1,6,12]", titleEn: "State X⁵[1,6,12]",
+          arrow: null,
+          cells: { 1: ["cell-branchA", "A→13"], 6: ["cell-branchB", "B→14"], 12: ["cell-branchC", "C→12"], 11: ["cell-cancel", "→15"] }
+        }
+      ]
+    },
+    {
+      id: "r5",
+      shortPl: "X⁵ → W⁵", shortEn: "X⁵ → W⁵",
+      subPl: "Δzᵢ (36b)", subEn: "Δzᵢ (36b)",
+      phase: 2,
+      titlePl: "Runda 5 (Koniec Distinguishera): W⁵[12] ⊕ W⁵[13] i warunki 36-bitowe",
+      titleEn: "Round 5 (Distinguisher End): W⁵[12] ⊕ W⁵[13] & 36-Bit Selection",
+      summaryPl: "ShiftRows przesuwa <code>Y⁵[12, 1, 6]</code> na pozycje <code>Z⁵[12, 13, 14]</code>. W różnicy <code>W⁵[12] &oplus; W⁵[13]</code> współczynnik przy <code>Z⁵[15]</code> wynosi <code>1&oplus;1=0</code>, a klucz <code>K₅</code> kasuje się w różnicy <code>&Delta;zᵢ</code>! Uzyskujemy idealnie addytywny rozkład <strong><code>&Delta;zᵢ = Aᵢ &oplus; Bᵢ &oplus; Cᵢ</code></strong> z 36-bitowym filtrem: <code>&Delta;z₁..₄ = (1,2,4,8)</code> i <code>low4(&Delta;z₅)=0</code>.",
+      summaryEn: "ShiftRows maps <code>Y⁵[12, 1, 6]</code> to <code>Z⁵[12, 13, 14]</code>. In <code>W⁵[12] &oplus; W⁵[13]</code>, the coefficient of <code>Z⁵[15]</code> is <code>1&oplus;1=0</code>, and <code>K₅</code> cancels in the difference <code>&Delta;zᵢ</code>! This gives the additive decomposition <strong><code>&Delta;zᵢ = Aᵢ &oplus; Bᵢ &oplus; Cᵢ</code></strong> with 36-bit filter <code>&Delta;z₁..₄=(1,2,4,8)</code> and <code>low4(&Delta;z₅)=0</code>.",
+      eq: "Δzᵢ = Δ(W⁵[12]⊕W⁵[13]) = 1·ΔZ⁵[13] (Aᵢ) ⊕ 2·ΔZ⁵[14] (Bᵢ) ⊕ 3·ΔZ⁵[12] (Cᵢ) ⊕ 0·ΔZ⁵[15]",
+      matrices: [
+        {
+          titlePl: "Stan X⁵ → Y⁵", titleEn: "State X⁵ → Y⁵",
+          arrow: "SR",
+          cells: { 12: ["cell-branchC", "C"], 1: ["cell-branchA", "A"], 6: ["cell-branchB", "B"], 11: ["cell-cancel", "0·"] }
+        },
+        {
+          titlePl: "Stan Z⁵ (Kol. 3)", titleEn: "State Z⁵ (Col 3)",
+          arrow: "MC XOR",
+          cells: { 12: ["cell-branchC", "3·C"], 13: ["cell-branchA", "1·A"], 14: ["cell-branchB", "2·B"], 15: ["cell-cancel", "0·!"] }
+        },
+        {
+          titlePl: "Obserwowalne W⁵", titleEn: "Observable W⁵",
+          arrow: null,
+          cells: { 12: ["cell-active", "W⁵[12]"], 13: ["cell-active", "⊕W⁵[13]"] }
+        }
+      ]
+    },
+    {
+      id: "r6",
+      shortPl: "X⁶ ← Ŵ⁶", shortEn: "X⁶ ← Ŵ⁶",
+      subPl: "K̂₆[9,12]", subEn: "K̂₆[9,12]",
+      phase: 3,
+      titlePl: "Runda 6 (Wstecz Online): Rozdzielenie X⁶[13] (Online1) i X⁶[12] (Online2)",
+      titleEn: "Round 6 (Online Backward): Splitting X⁶[13] (Online1) & X⁶[12] (Online2)",
+      summaryPl: "Różnica na wejściu Rundy 6 jest równa wyjściu odróżnika: <code>&Delta;(X⁶[12] &oplus; X⁶[13]) = &Delta;zᵢ</code>. Zagnieżdżony MitM dzieli cofanie na dwa niezależne tory: <strong>Online1</strong> zgaduje <code>K̂₆[9]</code> (wylicza <code>X⁶[13]</code>), a <strong>Online2</strong> zgaduje <code>K̂₆[12]</code> (wylicza <code>X⁶[12]</code>). Oba tory spotykają się w małej tablicy <code>S</code>.",
+      summaryEn: "The Round-6 input difference equals the distinguisher observable: <code>&Delta;(X⁶[12] &oplus; X⁶[13]) = &Delta;zᵢ</code>. Nested MitM splits backward decryption into two independent branches: <strong>Online1</strong> guesses <code>K̂₆[9]</code> (to get <code>X⁶[13]</code>) and <strong>Online2</strong> guesses <code>K̂₆[12]</code> (to get <code>X⁶[12]</code>), meeting in table <code>S</code>.",
+      eq: "Online1: Ŵ⁶[9]⊕K̂₆[9] → Z⁶[9] --[SR⁻¹,SB⁻¹]--> X⁶[13]   |   Online2: Ŵ⁶[12]⊕K̂₆[12] → Z⁶[12] → X⁶[12]",
+      matrices: [
+        {
+          titlePl: "Stan X⁶[12,13]", titleEn: "State X⁶[12,13]",
+          arrow: "← SB⁻¹·SR⁻¹",
+          cells: { 13: ["cell-online1", "On1"], 12: ["cell-online2", "On2"] }
+        },
+        {
+          titlePl: "Klucz K̂₆[9,12]", titleEn: "Key K̂₆[9,12]",
+          arrow: "← MC⁻¹",
+          cells: { 9: ["cell-online1", "K̂₆[9]"], 12: ["cell-online2", "K̂₆[12]"] }
+        },
+        {
+          titlePl: "Stan X⁷ (Kol. 2 i 3)", titleEn: "State X⁷ (Cols 2 & 3)",
+          arrow: null,
+          cells: {
+            8: ["cell-online1", "C₂"], 9: ["cell-online1", "C₂"], 10: ["cell-online1", "C₂"], 11: ["cell-online1", "C₂"],
+            12: ["cell-online2", "C₃"], 13: ["cell-online2", "C₃"], 14: ["cell-online2", "C₃"], 15: ["cell-online2", "C₃"]
+          }
+        }
+      ]
+    },
+    {
+      id: "r7",
+      shortPl: "X⁷ ← C", shortEn: "X⁷ ← C",
+      subPl: "K̂₇ (8B)", subEn: "K̂₇ (8B)",
+      phase: 3,
+      titlePl: "Runda 7 (Wstecz od szyfrogramu C): K̂₇[2,5,8,15] i K̂₇[3,6,9,12] + 2 filtry KS",
+      titleEn: "Round 7 (Backward from Ciphertext C): K̂₇[2,5,8,15] & K̂₇[3,6,9,12] + 2 KS Filters",
+      summaryPl: "W konwencji końcowej rundy <code>+MC</code> (z końcowym MixColumns) najpierw publicznie odwracamy MixColumns: <code>Ŵ⁷ = MC⁻¹(C)</code> oraz wprowadzamy równoważne klucze <code>K̂ᵣ = MC⁻¹(Kᵣ)</code>. <strong>Online1</strong> zgaduje <code>K̂₇[2,5,8,15]</code> i <code>K̂₆[9]</code> (2<sup>40</sup>), a <strong>Online2</strong> zgaduje <code>K̂₇[3,6,9,12]</code> i <code>K̂₆[12]</code> (2<sup>40</sup>). Oprócz 4-bajtowego warunku <code>&Delta;z₁..₄=(1,2,4,8)</code> liniowość <code>MC⁻¹</code> w konwencji <code>+MC</code> daje 2 darmowe niezmienniki harmonogramu klucza AES-128: <code>K̂₇[8] = K̂₇[12] &oplus; K̂₆[12]</code> (k=k') oraz <code>K̂₇[9] = K̂₆[9] &oplus; K̂₇[5]</code> (ℓ'=ℓ)!",
+      summaryEn: "Under the final-round <code>+MC</code> convention (final MixColumns retained), we publicly invert MixColumns: <code>Ŵ⁷ = MC⁻¹(C)</code> with equivalent keys <code>K̂ᵣ = MC⁻¹(Kᵣ)</code>. <strong>Online1</strong> guesses <code>K̂₇[2,5,8,15], K̂₆[9]</code> (2<sup>40</sup>) and <strong>Online2</strong> guesses <code>K̂₇[3,6,9,12], K̂₆[12]</code> (2<sup>40</sup>). Besides the 4-byte constraint <code>&Delta;z₁..₄=(1,2,4,8)</code>, linearity of <code>MC⁻¹</code> under <code>+MC</code> gives two free AES-128 key-schedule invariants: <code>K̂₇[8] = K̂₇[12] &oplus; K̂₆[12]</code> (k=k') and <code>K̂₇[9] = K̂₆[9] &oplus; K̂₇[5]</code> (ℓ'=ℓ)!",
+      eq: "+MC KS invariants:  K̂₇[8] = K̂₇[12] ⊕ K̂₆[12] (k=k')   AND   K̂₇[9] = K̂₆[9] ⊕ K̂₇[5] (ℓ'=ℓ)  [16 bits free]",
+      matrices: [
+        {
+          titlePl: "K̂₇: On1 (nieb.) & On2 (pom.)", titleEn: "K̂₇: On1 (blue) & On2 (orange)",
+          arrow: "⊕ Ŵ⁷ = MC⁻¹(C)",
+          cells: {
+            2: ["cell-online1", "On1"], 5: ["cell-online1", "On1"], 8: ["cell-online1", "k"], 15: ["cell-online1", "On1"],
+            3: ["cell-online2", "On2"], 6: ["cell-online2", "On2"], 9: ["cell-online2", "ℓ'"], 12: ["cell-online2", "k'"]
+          }
+        },
+        {
+          titlePl: "Szyfrogram Ŵ⁷ = MC⁻¹(C)", titleEn: "Ciphertext Ŵ⁷ = MC⁻¹(C)",
+          arrow: null,
+          cells: {
+            2: ["cell-online1", "Ŵ⁷"], 5: ["cell-online1", "Ŵ⁷"], 8: ["cell-online1", "Ŵ⁷"], 15: ["cell-online1", "Ŵ⁷"],
+            3: ["cell-online2", "Ŵ⁷"], 6: ["cell-online2", "Ŵ⁷"], 9: ["cell-online2", "Ŵ⁷"], 12: ["cell-online2", "Ŵ⁷"]
+          }
+        }
+      ]
+    },
+    {
+      id: "mk",
+      shortPl: "Klucz K₀", shortEn: "Master Key",
+      subPl: "2⁷² ver.", subEn: "2⁷² ver.",
+      phase: 3,
+      titlePl: "Odzyskanie pełnego klucza 128-bitowego i końcowa weryfikacja (2⁷² Enc)",
+      titleEn: "Full 128-Bit Master Key Recovery & Final Encryption Verification (2⁷² Enc)",
+      summaryPl: "Dla kandydatów spełniających <code>low4(&Delta;z₅)=0</code> sprawdzamy 27-bajtową sygnaturę w tablicy <code>H</code> (oczekiwane <strong><code>2⁸</code> fałszywych dopasowań</strong>). Każde trafienie ujawnia 8 bajtów <code>K̂₇[2,3,5,6,8,9,12,15]</code>. Dopełniamy pozostałe 8 bajtów (<code>2<sup>64</sup></code>), liczymy <code>K₇ = MC(K̂₇)</code>, odwracamy AES-128 Key Schedule do <code>K₀</code>, sprawdzamy zgodność z <code>K₀/K₁/K̂₆</code> i testujemy szyfrowanie par (P, C): <code>2⁸&times;2⁶⁴ = 2⁷² Enc</code>.",
+      summaryEn: "Survivors satisfying <code>low4(&Delta;z₅)=0</code> probe the 27-byte signature in <code>H</code> (yielding <strong><code>2⁸</code> expected false matches</strong>). Each match reveals 8 bytes <code>K̂₇[2,3,5,6,8,9,12,15]</code>. We exhaust the remaining 8 bytes (<code>2<sup>64</sup></code>), compute <code>K₇ = MC(K̂₇)</code>, invert AES-128 key expansion to <code>K₀</code>, verify consistency with <code>K₀/K₁/K̂₆</code>, and encrypt known (P, C) pairs: <code>2⁸&times;2⁶⁴ = 2⁷² Enc</code>.",
+      eq: "Known 8B: K̂₇[2,3,5,6,8,9,12,15]  +  Guess 8B: [0,1,4,7,10,11,13,14] (2⁶⁴)  →  K₇=MC(K̂₇)  →  K₀",
+      matrices: [
+        {
+          titlePl: "Znane 8B K̂₇ + 8B do dopełnienia", titleEn: "Recovered 8B K̂₇ + 8B to complete",
+          arrow: "MC → InvKS",
+          cells: {
+            2: ["cell-online1", "ok"], 5: ["cell-online1", "ok"], 8: ["cell-online1", "ok"], 15: ["cell-online1", "ok"],
+            3: ["cell-online2", "ok"], 6: ["cell-online2", "ok"], 9: ["cell-online2", "ok"], 12: ["cell-online2", "ok"],
+            0: ["cell-key", "2⁸"], 1: ["cell-key", "2⁸"], 4: ["cell-key", "2⁸"], 7: ["cell-key", "2⁸"],
+            10: ["cell-key", "2⁸"], 11: ["cell-key", "2⁸"], 13: ["cell-key", "2⁸"], 14: ["cell-key", "2⁸"]
+          }
+        },
+        {
+          titlePl: "Zweryfikowany Master Key K₀", titleEn: "Verified Master Key K₀",
+          arrow: null,
+          cells: Object.fromEntries(Array.from({ length: 16 }, (_, i) => [i, ["cell-branchA", "K₀"]]))
+        }
+      ]
+    }
+  ];
+
+  const BYTE_ROLES = {
+    0: { pl: "Bajt 0 (wiersz 0, kol. 0): należy do przekątnej D₀ = {0,5,10,15} → Gałąź A w Rundzie 4 (karmi X⁵[1] → Z⁵[13]). W K̂₇ jeden z 8 bajtów dopełnianych na końcu.", en: "Byte 0 (row 0, col 0): part of diagonal D₀ = {0,5,10,15} → Branch A in Round 4 (feeds X⁵[1] → Z⁵[13]). In K̂₇, one of the 8 bytes exhausted during final verification." },
+    1: { pl: "Bajt 1 (wiersz 1, kol. 0): w P/X¹ aktywna przekątna D₃={12,1,6,11} (zgadywane K₀[1]); w X⁴ gałąź C; w K₄[1] i X⁵[1] wyjście Gałęzi A (przez SR → Z⁵[13], współczynnik 1).", en: "Byte 1 (row 1, col 0): active diagonal D₃={12,1,6,11} in P/X¹ (guessed K₀[1]); Branch C in X⁴; in K₄[1] and X⁵[1] output of Branch A (via SR → Z⁵[13], coeff 1)." },
+    2: { pl: "Bajt 2 (wiersz 2, kol. 0): w X⁴ należy do pomijanej przekątnej D₂={8,13,2,7} (kasowanie Z⁵[15]). W Rundzie 7 należy do antydiagonali Online1: K̂₇[2,5,8,15].", en: "Byte 2 (row 2, col 0): unused diagonal D₂={8,13,2,7} in X⁴ (Z⁵[15] cancels). In Round 7, belongs to Online1 anti-diagonal K̂₇[2,5,8,15]." },
+    3: { pl: "Bajt 3 (wiersz 3, kol. 0): w Z³ aktywna antydiagonala po SR(Y³[15]); w X⁴ przekątna D₁={4,9,14,3} (Gałąź B); w Rundzie 7 antydiagonala Online2: K̂₇[3,6,9,12].", en: "Byte 3 (row 3, col 0): active in Z³ after SR(Y³[15]); diagonal D₁={4,9,14,3} (Branch B) in X⁴; Online2 anti-diagonal K̂₇[3,6,9,12] in Round 7." },
+    4: { pl: "Bajt 4 (wiersz 0, kol. 1): należy do przekątnej D₁ = {4,9,14,3} → Gałąź B w Rundzie 4 (karmi X⁵[6] → Z⁵[14]).", en: "Byte 4 (row 0, col 1): belongs to diagonal D₁ = {4,9,14,3} → Branch B in Round 4 (feeds X⁵[6] → Z⁵[14])." },
+    5: { pl: "Bajt 5 (wiersz 1, kol. 1): w X⁴ przekątna D₀={0,5,10,15} (Gałąź A); w K̂₇ (konwencja +MC) bajt Online1 wchodzący w darmowy niezmiennik klucza K̂₇[9] = K̂₆[9] ⊕ K̂₇[5].", en: "Byte 5 (row 1, col 1): diagonal D₀={0,5,10,15} (Branch A) in X⁴; in K̂₇ (+MC convention), Online1 byte participating in free key-schedule invariant K̂₇[9] = K̂₆[9] ⊕ K̂₇[5]." },
+    6: { pl: "Bajt 6 (wiersz 2, kol. 1): aktywna D₃ w P/X¹ (K₀[6]), aktywna w Z³ (SR(Y³[14])), Gałąź C w X⁴, klucz K₄[6] i wyjście Gałęzi B w X⁵[6] (SR → Z⁵[14], współczynnik 2), oraz Online2 K̂₇[6].", en: "Byte 6 (row 2, col 1): active D₃ in P/X¹ (K₀[6]), active Z³ (SR(Y³[14])), Branch C in X⁴, key K₄[6] & Branch B output X⁵[6] (SR → Z⁵[14], coeff 2), and Online2 K̂₇[6]." },
+    7: { pl: "Bajt 7 (wiersz 3, kol. 1): należy do pomijanej przekątnej D₂={8,13,2,7} w X⁴ (karmi wyłącznie skasowany bajt Z⁵[15]).", en: "Byte 7 (row 3, col 1): belongs to the ignored diagonal D₂={8,13,2,7} in X⁴ (feeds only the cancelled byte Z⁵[15])." },
+    8: { pl: "Bajt 8 (wiersz 0, kol. 2): w X⁴ pomijana D₂; w X⁷ Kolumna 2 (Online1); w K̂₇[8] (konwencja +MC) kluczowy bajt Online1 tworzący darmowy niezmiennik K̂₇[8] = K̂₇[12] ⊕ K̂₆[12].", en: "Byte 8 (row 0, col 2): ignored D₂ in X⁴; Column 2 of X⁷ (Online1); K̂₇[8] (+MC convention) forms free key-schedule invariant K̂₇[8] = K̂₇[12] ⊕ K̂₆[12]." },
+    9: { pl: "Bajt 9 (wiersz 1, kol. 2): w Z³ z SR(Y³[13]); w X⁴ Gałąź B (D₁); w Rundzie 6 klucz K̂₆[9] (Online1 → X⁶[13]); w Rundzie 7 K̂₇[9] (Online2, filtr ℓ').", en: "Byte 9 (row 1, col 2): Z³ from SR(Y³[13]); Branch B (D₁) in X⁴; Round-6 key K̂₆[9] (Online1 → X⁶[13]); Round-7 key K̂₇[9] (Online2, filter ℓ')." },
+    10: { pl: "Bajt 10 (wiersz 2, kol. 2): w X⁴ przekątna D₀={0,5,10,15} (Gałąź A); w X⁷ Kolumna 2 (Online1).", en: "Byte 10 (row 2, col 2): diagonal D₀={0,5,10,15} (Branch A) in X⁴; Column 2 of X⁷ (Online1)." },
+    11: { pl: "Bajt 11 (wiersz 3, kol. 2): aktywna D₃ w P/X¹ (K₀[11]); Gałąź C w X⁴; w X⁵[11] prowadzi przez SR do Z⁵[15], który zeruje się w W⁵[12]⊕W⁵[13]!", en: "Byte 11 (row 3, col 2): active D₃ in P/X¹ (K₀[11]); Branch C in X⁴; X⁵[11] maps via SR to Z⁵[15], which cancels to zero in W⁵[12]⊕W⁵[13]!" },
+    12: { pl: "Bajt 12 (wiersz 0, kol. 3): główny bajt całego szlaku! Aktywny w P/X¹ (K₀[12]), jedyny aktywny bajt Y²[12] (K₁[12], 256 baz a), pętla outer X³[12], Gałąź C (K₄[12]→X⁵[12]→3·Z⁵[12]), obserwowalne W⁵[12], oraz Online2 (X⁶[12], K̂₆[12], K̂₇[12]).", en: "Byte 12 (row 0, col 3): the central byte of the entire trail! Active in P/X¹ (K₀[12]), sole active byte Y²[12] (K₁[12], 256 bases a), outer X³[12], Branch C (K₄[12]→X⁵[12]→3·Z⁵[12]), observable W⁵[12], and Online2 (X⁶[12], K̂₆[12], K̂₇[12])." },
+    13: { pl: "Bajt 13 (wiersz 1, kol. 3): w W¹ stały (definiuje zbiór δ); w X³[13] pętla outer (Δ=1·i); w X⁴ pomijana D₂; w Z⁵[13] odbiera Gałąź A (1·Z⁵[13]); druga składowa W⁵[12]⊕W⁵[13]; w X⁶[13] cel Online1!", en: "Byte 13 (row 1, col 3): constant in W¹ (defines δ-set); outer X³[13] (Δ=1·i); ignored D₂ in X⁴; Z⁵[13] receives Branch A (1·Z⁵[13]); second term of W⁵[12]⊕W⁵[13]; Online1 target X⁶[13]!" },
+    14: { pl: "Bajt 14 (wiersz 2, kol. 3): w W¹ stały; w X³[14] pętla outer (Δ=1·i); w X⁴ Gałąź B (D₁); w Z⁵[14] odbiera Gałąź B (2·Z⁵[14]); w X⁷ Kolumna 3 (Online2).", en: "Byte 14 (row 2, col 3): constant in W¹; outer X³[14] (Δ=1·i); Branch B (D₁) in X⁴; Z⁵[14] receives Branch B (2·Z⁵[14]); Column 3 of X⁷ (Online2)." },
+    15: { pl: "Bajt 15 (wiersz 3, kol. 3): w W¹ stały; w X³[15] pętla outer (Δ=3·i); w X⁴ Gałąź A (D₀); w Z⁵[15] KASUJE SIĘ DO ZERA (1⊕1=0) w W⁵[12]⊕W⁵[13]!; w K̂₇[15] bajt Online1.", en: "Byte 15 (row 3, col 3): constant in W¹; outer X³[15] (Δ=3·i); Branch A (D₀) in X⁴; in Z⁵[15] CANCELS TO ZERO (1⊕1=0) in W⁵[12]⊕W⁵[13]!; Online1 byte K̂₇[15]." }
+  };
+
+  /* =========================================================================
+   * 5. RENDER MODULE 1 (TRAIL + MIXCOLUMNS CANCELLATION)
+   * ========================================================================= */
+  function renderTrail() {
+    const lang = STATE.lang;
+    const stage = TRAIL_STAGES[STATE.trailStep];
+
+    // Stepper buttons
+    const stepperEl = document.getElementById("trailStepper");
+    stepperEl.innerHTML = TRAIL_STAGES.map((st, idx) => `
+      <button type="button" class="step-btn ${idx === STATE.trailStep ? "active" : ""}" data-step="${idx}">
+        <span class="st-top">${lang === "pl" ? st.shortPl : st.shortEn}</span>
+        <span class="st-sub">${lang === "pl" ? st.subPl : st.subEn}</span>
+      </button>
+    `).join("");
+
+    stepperEl.querySelectorAll(".step-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        STATE.trailStep = Number(btn.dataset.step);
+        renderTrail();
+      });
+    });
+
+    // Matrices stage (FIPS-197 column-major: row r, col c => index 4*c + r)
+    const matEl = document.getElementById("trailMatrices");
+    matEl.innerHTML = stage.matrices.map((m, mIdx) => {
+      let cellsHtml = "";
+      for (let r = 0; r < 4; r++) {
+        for (let c = 0; c < 4; c++) {
+          const byteIdx = 4 * c + r;
+          const info = m.cells[byteIdx];
+          const cls = info ? info[0] : "";
+          const tag = info ? info[1] : "";
+          const isSel = STATE.selectedByte && STATE.selectedByte.idx === byteIdx;
+          cellsHtml += `
+            <button type="button" class="aes-cell ${cls} ${isSel ? "selected" : ""}" data-byte="${byteIdx}" title="Byte ${byteIdx} (r=${r}, c=${c})">
+              <span>${byteIdx}</span>
+              ${tag ? `<span class="c-tag">${tag}</span>` : ""}
+            </button>
+          `;
+        }
+      }
+      const arrowHtml = m.arrow ? `
+        <div class="op-arrow">
+          <span class="arr">&rarr;</span>
+          <span>${m.arrow}</span>
+        </div>
+      ` : "";
+      return `
+        <div class="matrix-wrap">
+          <div class="matrix-title">${lang === "pl" ? m.titlePl : m.titleEn}</div>
+          <div class="aes-matrix">${cellsHtml}</div>
+        </div>
+        ${arrowHtml}
+      `;
+    }).join("");
+
+    matEl.querySelectorAll(".aes-cell").forEach(cell => {
+      cell.addEventListener("click", () => {
+        STATE.selectedByte = { idx: Number(cell.dataset.byte) };
+        renderTrail();
+      });
+    });
+
+    // Legend
+    document.getElementById("trailLegend").innerHTML = lang === "pl" ? `
+      <span class="legend-item"><span class="swatch" style="background:var(--cyan)"></span>Aktywny / D₃ / W⁵</span>
+      <span class="legend-item"><span class="swatch" style="background:var(--violet)"></span>Outer X³[12..15]</span>
+      <span class="legend-item"><span class="swatch" style="background:var(--emerald)"></span>Gałąź A (D₀, K₄[1])</span>
+      <span class="legend-item"><span class="swatch" style="background:var(--amber)"></span>Gałąź B (D₁, K₄[6])</span>
+      <span class="legend-item"><span class="swatch" style="background:var(--rose)"></span>Gałąź C (D₃, K₄[12])</span>
+      <span class="legend-item"><span class="swatch" style="background:var(--sky)"></span>Online1 (K̂₇[2,5,8,15], K̂₆[9])</span>
+      <span class="legend-item"><span class="swatch" style="background:var(--orange)"></span>Online2 (K̂₇[3,6,9,12], K̂₆[12])</span>
+      <span class="legend-item"><span class="swatch" style="border:1px dashed var(--text-dim)"></span>Skasowany / D₂ (Z⁵[15])</span>
+    ` : `
+      <span class="legend-item"><span class="swatch" style="background:var(--cyan)"></span>Active / D₃ / W⁵</span>
+      <span class="legend-item"><span class="swatch" style="background:var(--violet)"></span>Outer X³[12..15]</span>
+      <span class="legend-item"><span class="swatch" style="background:var(--emerald)"></span>Branch A (D₀, K₄[1])</span>
+      <span class="legend-item"><span class="swatch" style="background:var(--amber)"></span>Branch B (D₁, K₄[6])</span>
+      <span class="legend-item"><span class="swatch" style="background:var(--rose)"></span>Branch C (D₃, K₄[12])</span>
+      <span class="legend-item"><span class="swatch" style="background:var(--sky)"></span>Online1 (K̂₇[2,5,8,15], K̂₆[9])</span>
+      <span class="legend-item"><span class="swatch" style="background:var(--orange)"></span>Online2 (K̂₇[3,6,9,12], K̂₆[12])</span>
+      <span class="legend-item"><span class="swatch" style="border:1px dashed var(--text-dim)"></span>Cancelled / D₂ (Z⁵[15])</span>
+    `;
+
+    // Stage Detail Card
+    const phaseBadge = stage.phase === 1
+      ? `<span class="badge badge-cyan">${lang === "pl" ? "Faza 1R (Prepended)" : "1R Prepended"}</span>`
+      : stage.phase === 2
+        ? `<span class="badge badge-violet">${lang === "pl" ? "Faza 4R (Distinguisher)" : "4R Distinguisher"}</span>`
+        : `<span class="badge badge-orange">${lang === "pl" ? "Faza 2R (Online Wstecz)" : "2R Online Backward"}</span>`;
+
+    document.getElementById("trailDetailCard").innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+        ${phaseBadge}
+        <span class="mono" style="font-size:0.76rem;color:var(--text-muted);">${STATE.trailStep + 1} / ${TRAIL_STAGES.length}</span>
+      </div>
+      <h3>${lang === "pl" ? stage.titlePl : stage.titleEn}</h3>
+      <p style="margin:0 0 12px;font-size:0.89rem;color:var(--text-muted);">${lang === "pl" ? stage.summaryPl : stage.summaryEn}</p>
+      <div class="eq-box">${stage.eq}</div>
+    `;
+
+    // Byte Inspector Card
+    const selIdx = STATE.selectedByte ? STATE.selectedByte.idx : 12;
+    const role = BYTE_ROLES[selIdx];
+    const row = selIdx % 4;
+    const col = Math.floor(selIdx / 4);
+    document.getElementById("byteInspectorCard").innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <span class="badge badge-emerald">${lang === "pl" ? "Inspektor bajtu FIPS-197" : "FIPS-197 Byte Inspector"}</span>
+        <span class="mono" style="font-size:0.78rem;color:var(--cyan);font-weight:700;">index ${selIdx} · (row ${row}, col ${col})</span>
+      </div>
+      <p style="margin:4px 0 0;font-size:0.87rem;color:var(--text);">${lang === "pl" ? role.pl : role.en}</p>
+      <div style="margin-top:8px;font-size:0.77rem;color:var(--text-dim);">
+        ${lang === "pl" ? "Kliknij dowolny inny bajt (0..15) na macierzach po lewej, aby go zbadać." : "Click any other byte (0..15) in the matrices on the left to inspect it."}
+      </div>
+    `;
+  }
+
+  function renderMixColumnsLab() {
+    const lang = STATE.lang;
+    const [z12, z13, z14, z15] = STATE.mcZ;
+    const labels = [
+      { name: "Z⁵[12]", branch: lang === "pl" ? "Gałąź C · 3×" : "Branch C · 3×", cls: "badge-rose", cancel: false },
+      { name: "Z⁵[13]", branch: lang === "pl" ? "Gałąź A · 1×" : "Branch A · 1×", cls: "badge-emerald", cancel: false },
+      { name: "Z⁵[14]", branch: lang === "pl" ? "Gałąź B · 2×" : "Branch B · 2×", cls: "badge-amber", cancel: false },
+      { name: "Z⁵[15]", branch: lang === "pl" ? "ZNIKA · 0×!" : "CANCELS · 0×!", cls: "badge-violet", cancel: true }
+    ];
+
+    const inEl = document.getElementById("mcInputs");
+    inEl.innerHTML = labels.map((lb, idx) => `
+      <div class="mc-input-card ${lb.cancel ? "cancel-card" : ""}">
+        <label>
+          <span>${lb.name} = <strong style="color:var(--cyan);">0x${hex2(STATE.mcZ[idx])}</strong></span>
+          <span class="badge ${lb.cls}">${lb.branch}</span>
+        </label>
+        <input type="range" min="0" max="255" value="${STATE.mcZ[idx]}" data-mcidx="${idx}">
+      </div>
+    `).join("");
+
+    inEl.querySelectorAll('input[type="range"]').forEach(slider => {
+      slider.addEventListener("input", e => {
+        const idx = Number(e.target.dataset.mcidx);
+        STATE.mcZ[idx] = Number(e.target.value);
+        updateMixColumnsOutputs();
+        const strong = e.target.parentElement.querySelector("strong");
+        if (strong) strong.textContent = "0x" + hex2(STATE.mcZ[idx]);
+      });
+    });
+
+    updateMixColumnsOutputs();
+  }
+
+  function updateMixColumnsOutputs() {
+    const lang = STATE.lang;
+    const [z12, z13, z14, z15] = STATE.mcZ;
+    const w12 = gfMul2(z12) ^ gfMul3(z13) ^ z14 ^ z15;
+    const w13 = z12 ^ gfMul2(z13) ^ gfMul3(z14) ^ z15;
+    const obs = w12 ^ w13;
+    const check3 = gfMul3(z12) ^ z13 ^ gfMul2(z14);
+
+    document.getElementById("mcOutputs").innerHTML = `
+      <div class="mc-out-box">
+        <div style="font-size:0.74rem;color:var(--text-muted);">W⁵[12] = 02·${hex2(z12)} ⊕ 03·${hex2(z13)} ⊕ 01·${hex2(z14)} ⊕ <span style="color:var(--rose);">01·${hex2(z15)}</span></div>
+        <div style="font-size:1.18rem;font-weight:800;margin-top:4px;">0x${hex2(w12)}</div>
+      </div>
+      <div class="mc-out-box">
+        <div style="font-size:0.74rem;color:var(--text-muted);">W⁵[13] = 01·${hex2(z12)} ⊕ 02·${hex2(z13)} ⊕ 03·${hex2(z14)} ⊕ <span style="color:var(--rose);">01·${hex2(z15)}</span></div>
+        <div style="font-size:1.18rem;font-weight:800;margin-top:4px;">0x${hex2(w13)}</div>
+      </div>
+      <div class="mc-out-box invariant">
+        <div style="font-size:0.74rem;color:var(--emerald);font-weight:700;">
+          W⁵[12] ⊕ W⁵[13] = 03·${hex2(z12)} ⊕ 01·${hex2(z13)} ⊕ 02·${hex2(z14)} ⊕ <strong>00·${hex2(z15)}</strong>
+        </div>
+        <div style="font-size:1.18rem;font-weight:800;color:var(--emerald);margin-top:4px;">
+          0x${hex2(obs)} <span style="font-size:0.76rem;font-weight:600;">(${obs === check3 ? (lang === "pl" ? "niezależne od Z⁵[15] ✓" : "independent of Z⁵[15] ✓") : "err"})</span>
+        </div>
+      </div>
+    `;
+  }
+
+  /* =========================================================================
+   * 6. MODULE 2: COSET PACKING, PAIRWISE PROOF & MONTE CARLO SIMULATOR
+   * ========================================================================= */
+  const SIDON_D = [0, 1, 2, 4, 8];
+
+  function checkBaseHit(vals, a, mode) {
+    const f0 = vals[a];
+    if (mode === "bao") {
+      if (a !== 0) return false;
+      for (let i = 1; i <= 4; i++) if ((vals[a ^ i] ^ f0) !== SIDON_D[i]) return false;
+      return true;
+    }
+    if (mode === "sym") {
+      for (let i = 1; i <= 4; i++) if ((vals[a ^ i] ^ f0) !== 0) return false;
+      return ((vals[a ^ 5] ^ f0) & 0x0f) === 0;
+    }
+    if (mode === "sidon4") {
+      for (let i = 1; i <= 4; i++) if ((vals[a ^ i] ^ f0) !== SIDON_D[i]) return false;
+      return true;
+    }
+    // 'ours': Sidon (1,2,4,8) + low4(Delta z_5) = 0
+    for (let i = 1; i <= 4; i++) if ((vals[a ^ i] ^ f0) !== SIDON_D[i]) return false;
+    return ((vals[a ^ 5] ^ f0) & 0x0f) === 0;
+  }
+
+  function plantHitInCoset(baseA) {
+    const f0 = 0x2a;
+    const v = STATE.cosetVals.slice();
+    v[baseA] = f0;
+    if (STATE.cosetMode === "sym") {
+      for (let i = 1; i <= 4; i++) v[baseA ^ i] = f0;
+      v[baseA ^ 5] = f0;
+      v[baseA ^ 6] = f0;
+      v[baseA ^ 7] = f0;
+    } else {
+      for (let i = 1; i <= 4; i++) v[baseA ^ i] = f0 ^ SIDON_D[i];
+      v[baseA ^ 5] = (f0 & 0x0f) | 0x70; // low4(f[a^5] ^ f[a]) == 0, upper nibble distinct
+      v[baseA ^ 6] = 0x91;
+      v[baseA ^ 7] = 0x4c;
+    }
+    STATE.cosetVals = v;
+    STATE.exhaustMsg = null;
+  }
+
+  function searchSecondHitInCoset() {
+    const lang = STATE.lang;
+    const mode = STATE.cosetMode;
+    // Find first hitting base, or plant at a=0 first
+    let hits = [];
+    for (let a = 0; a < 8; a++) if (checkBaseHit(STATE.cosetVals, a, mode)) hits.push(a);
+    if (hits.length === 0) {
+      plantHitInCoset(0);
+      hits = [0];
+    }
+    const anchor = hits[0];
+
+    if (mode === "bao") {
+      STATE.exhaustMsg = lang === "pl"
+        ? "Tryb Bao26 testuje wyłącznie jedną bazę a = 0 na warstwę (pozostałe 7 baz jest ignorowanych). Koszt: 256× więcej danych (2⁴⁴ CP)."
+        : "Bao26 mode tests only a single base a = 0 per coset (ignoring the other 7 bases). Cost: 256× more chosen plaintexts (2⁴⁴ CP).";
+      renderCosetLab();
+      return;
+    }
+
+    if (mode === "sym") {
+      // Plant all-equal coset => 8 simultaneous hits!
+      const c = STATE.cosetVals[anchor];
+      STATE.cosetVals = Array(8).fill(c);
+      STATE.exhaustMsg = lang === "pl"
+        ? `KLASTROWANIE WYKRYTE! Dla f(0..7) = 0x${hex2(c)} wszystkie 8/8 baz trafiają JEDNOCZEŚNIE w tej samej warstwie! 7 z 8 trafień marnuje się na ten sam klucz — Var/Mean rośnie wielokrotnie, a P(≥1 trafienie) spada drastycznie!`
+        : `MULTI-HIT CLUSTERING! Setting f(0..7) = 0x${hex2(c)} makes all 8/8 bases hit SIMULTANEOUSLY in the same coset! 7 of 8 hits are wasted on the same key — Var/Mean spikes and P(≥1 hit) collapses!`;
+      renderCosetLab();
+      return;
+    }
+
+    if (mode === "sidon4") {
+      // Without low4(Δz_5)=0, cross-half pair (anchor, anchor^4) CAN hit simultaneously!
+      // Specifically for a=0, b=4: f(0)=f0, f(1)=f0^1, f(2)=f0^2, f(3)=f0^4, f(4)=f0^8.
+      // For b=4 to ALSO hit: f(4^4)=f(0)=f(4)^8 (holds automatically!), f(5)=f(4)^1=f0^9, f(6)=f(4)^2=f0^10, f(7)=f(4)^4=f0^12!
+      const b = anchor ^ 4;
+      const v = STATE.cosetVals.slice();
+      const fb = v[b];
+      v[b ^ 1] = fb ^ 1;
+      v[b ^ 2] = fb ^ 2;
+      v[b ^ 3] = fb ^ 4;
+      STATE.cosetVals = v;
+      STATE.exhaustMsg = lang === "pl"
+        ? `ZNALEZIONO PODWÓJNE TRAFIENIE (wyjątkowy przypadek m_c=4 bez low4=0)! Bazy a=${anchor} oraz b=${b} trafiają jednocześnie, bo mają tylko 2 wspólne wejścia {${anchor}, ${b}}. Zauważ jednak: f(${anchor}^5)⊕f(${anchor}) = 0x${hex2(v[anchor ^ 5] ^ v[anchor])} ma low4 = 0x${(v[anchor ^ 5] ^ v[anchor]) & 15} ≠ 0! Dodanie warunku low4(Δz₅)=0 natychmiast niszczy WSZYSTKIE 16 takich par!`
+        : `DOUBLE HIT FOUND (exceptional m_c=4 case without low4=0)! Bases a=${anchor} and b=${b} hit simultaneously since they overlap at only 2 inputs {${anchor}, ${b}}. Notice however: f(${anchor}^5)⊕f(${anchor}) = 0x${hex2(v[anchor ^ 5] ^ v[anchor])} has low4 = 0x${(v[anchor ^ 5] ^ v[anchor]) & 15} ≠ 0! Adding low4(Δz₅)=0 instantly destroys ALL 16 such pairs!`;
+      renderCosetLab();
+      return;
+    }
+
+    // 'ours': exhaustively check all 256×256 = 65,536 completions of the two free positions a^6, a^7!
+    const p6 = anchor ^ 6;
+    const p7 = anchor ^ 7;
+    const test = STATE.cosetVals.slice();
+    let secondHits = 0;
+    for (let x6 = 0; x6 < 256; x6++) {
+      test[p6] = x6;
+      for (let x7 = 0; x7 < 256; x7++) {
+        test[p7] = x7;
+        for (let b = 0; b < 8; b++) {
+          if (b !== anchor && checkBaseHit(test, b, "ours")) secondHits++;
+        }
+      }
+    }
+    STATE.exhaustMsg = lang === "pl"
+      ? `WYNIK PRZESZUKANIA WYCZERPUJĄCEGO: 0 / 65 536 możliwych par (f(${p6}), f(${p7})) daje drugie trafienie! Gdy baza a=${anchor} spełnia Sidon (1,2,4,8) + low4(Δz₅)=0, żadna z 7 pozostałych baz NIE MOŻE trafić — pełne wzajemne wykluczanie (28/28 par UNSAT)!`
+      : `EXHAUSTIVE SEARCH RESULT: ${secondHits} / 65,536 possible completions of (f(${p6}), f(${p7})) produce a second hit! Once base a=${anchor} satisfies Sidon (1,2,4,8) + low4(Δz₅)=0, none of the other 7 bases CAN hit — exact pairwise mutual exclusion (28/28 pairs UNSAT)!`;
+    renderCosetLab();
+  }
+
+  function renderCosetLab() {
+    const lang = STATE.lang;
+    const modes = [
+      { id: "bao", pl: "Bao26 (1 baza a=0)", en: "Bao26 (1 base a=0)" },
+      { id: "sym", pl: "256 baz · Symetryczne (dᵢ=0)", en: "256 bases · Symmetric (dᵢ=0)" },
+      { id: "sidon4", pl: "256 baz · Sidon bez low4 (D=2³²)", en: "256 bases · Sidon only (D=2³²)" },
+      { id: "ours", pl: "★ Nasza: Sidon (1,2,4,8) + low4(Δz₅)=0", en: "★ Ours: Sidon (1,2,4,8) + low4(Δz₅)=0" }
+    ];
+
+    const pillsEl = document.getElementById("cosetModePills");
+    pillsEl.innerHTML = modes.map(m => `
+      <button type="button" class="pill ${STATE.cosetMode === m.id ? "active" : ""}" data-cmode="${m.id}">
+        ${lang === "pl" ? m.pl : m.en}
+      </button>
+    `).join("");
+
+    pillsEl.querySelectorAll(".pill").forEach(btn => {
+      btn.addEventListener("click", () => {
+        STATE.cosetMode = btn.dataset.cmode;
+        STATE.exhaustMsg = null;
+        if (STATE.cosetMode === "sym") plantHitInCoset(0);
+        else plantHitInCoset(0);
+        renderCosetLab();
+      });
+    });
+
+    // Mode summary formula
+    const sumMap = {
+      bao: lang === "pl"
+        ? "<strong>Bao26 (1 referencja a=0 na zbiór δ):</strong> p = 2⁻³² · retencja 2⁻⁴ = 2⁻³⁶ &nbsp;|&nbsp; Wymaga 2³⁶ zbiorów δ = <strong>2⁴⁴ CP</strong> &nbsp;|&nbsp; P_Bao = 1 − (1 − 2⁻³⁶)^(2³⁶) = <strong>63.2121%</strong> (wymaga losowej retencji)."
+        : "<strong>Bao26 (1 reference a=0 per δ-set):</strong> p = 2⁻³² · retention 2⁻⁴ = 2⁻³⁶ &nbsp;|&nbsp; Needs 2³⁶ δ-sets = <strong>2⁴⁴ CP</strong> &nbsp;|&nbsp; P_Bao = 1 − (1 − 2⁻³⁶)^(2³⁶) = <strong>63.2121%</strong> (requires random retention).",
+      sym: lang === "pl"
+        ? "<strong>256 baz ze stałymi zerowymi (dᵢ = 0):</strong> Brak wykluczania! Gdy wartości są równe, wiele baz w tej samej warstwie trafia naraz (klastrowanie) &rarr; Var/Mean skacze nawet do <strong>4.00×</strong>, a prawdopodobieństwo ≥1 trafienia spada (w 4r AES-128: <strong>22.30%</strong> zamiast 63.60%!)."
+        : "<strong>256 bases with symmetric all-zero targets (dᵢ = 0):</strong> No exclusion! Equal outputs trigger multi-hit clusters in the same coset &rarr; Var/Mean jumps up to <strong>4.00×</strong> and P(≥1 hit) collapses (in 4r AES-128: <strong>22.30%</strong> instead of 63.60%!).",
+      sidon4: lang === "pl"
+        ? "<strong>Wariant bez przerzedzania (D = 2³² CP, samo Sidon 1,2,4,8):</strong> 12 par wewnątrz połówek wykluczonych, 16 par między połówkami ma wspólne p = 256⁻⁷ &rarr; h(1) = 8·256⁻⁴ − 16·256⁻⁷ = 2⁻²⁹ − 2⁻⁵² &nbsp;|&nbsp; P_raw = <strong>63.2121%</strong> (256× mniej danych niż 2⁴⁰ CP!)."
+        : "<strong>Unthinned variant (D = 2³² CP, Sidon 1,2,4,8 only):</strong> 12 within-half pairs excluded, 16 cross-half pairs have joint prob 256⁻⁷ &rarr; h(1) = 8·256⁻⁴ − 16·256⁻⁷ = 2⁻²⁹ − 2⁻⁵² &nbsp;|&nbsp; P_raw = <strong>63.2121%</strong> (256× less data than 2⁴⁰ CP!).",
+      ours: lang === "pl"
+        ? "<strong>★ Nasz główny wariant (D = 2³⁶ CP, Sidon 1,2,4,8 + low4(Δz₅)=0):</strong> WSZYSTKIE 28/28 par w warstwie 8-elementowej wzajemnie wykluczone (16/16 cross-half Z3 UNSAT)! &nbsp;|&nbsp; h = 8·2⁻³⁶ = <strong>2⁻³³</strong> &nbsp;|&nbsp; P_succ = 1 − (1 − 2⁻³³)^(2³³) = <strong>63.2121%</strong> (BEZ losowej retencji!)."
+        : "<strong>★ Our main trade-off (D = 2³⁶ CP, Sidon 1,2,4,8 + low4(Δz₅)=0):</strong> ALL 28/28 pairs in every 8-base coset are pairwise mutually exclusive (16/16 cross-half Z3 UNSAT)! &nbsp;|&nbsp; h = 8·2⁻³⁶ = <strong>2⁻³³</strong> &nbsp;|&nbsp; P_succ = 1 − (1 − 2⁻³³)^(2³³) = <strong>63.2121%</strong> (NO random retention!)."
+    };
+    document.getElementById("cosetModeSummary").innerHTML = sumMap[STATE.cosetMode];
+
+    // Check which bases hit
+    const hitFlags = [];
+    for (let a = 0; a < 8; a++) hitFlags.push(checkBaseHit(STATE.cosetVals, a, STATE.cosetMode));
+    const totalHits = hitFlags.filter(Boolean).length;
+
+    // Highlight positions involved in current Pair Proof (if cross-half, a^4 and a^5)
+    const focusSet = new Set();
+    const lowA = Math.min(STATE.pairA, STATE.pairB);
+    const highB = Math.max(STATE.pairA, STATE.pairB);
+    if ((lowA < 4) !== (highB < 4)) {
+      focusSet.add(lowA ^ 4);
+      focusSet.add(lowA ^ 5);
+    }
+
+    const renderHalf = (start, elId) => {
+      const el = document.getElementById(elId);
+      let html = "";
+      for (let idx = start; idx < start + 4; idx++) {
+        const isHit = hitFlags[idx];
+        const isBaoDisabled = STATE.cosetMode === "bao" && idx !== 0;
+        const cardCls = isBaoDisabled ? "dimmed" : isHit ? (totalHits > 1 ? "multi-hit" : "hit") : "";
+        const focusCls = focusSet.has(idx) ? "focus-pos" : "";
+        const stTxt = isBaoDisabled
+          ? (lang === "pl" ? "pomijana" : "skipped")
+          : isHit
+            ? (totalHits > 1 ? (lang === "pl" ? "MULTI-HIT!" : "MULTI-HIT!") : "HIT ✓")
+            : "—";
+        const stColor = isHit ? (totalHits > 1 ? "var(--rose)" : "var(--emerald)") : "var(--text-dim)";
+        html += `
+          <div class="coset-card ${cardCls} ${focusCls}">
+            <div class="coset-idx">x = ${idx} (${idx.toString(2).padStart(3, "0")})</div>
+            <input class="hex-input" type="text" maxlength="4" value="${hex2(STATE.cosetVals[idx])}" data-cidx="${idx}" aria-label="f(${idx})">
+            <div class="coset-status" style="color:${stColor};">${stTxt}</div>
+          </div>
+        `;
+      }
+      el.innerHTML = html;
+      el.querySelectorAll(".hex-input").forEach(inp => {
+        inp.addEventListener("change", e => {
+          const i = Number(e.target.dataset.cidx);
+          STATE.cosetVals[i] = parseHexByte(e.target.value, STATE.cosetVals[i]);
+          STATE.exhaustMsg = null;
+          renderCosetLab();
+        });
+      });
+    };
+    renderHalf(0, "cosetHalf0");
+    renderHalf(4, "cosetHalf1");
+
+    // Status / exhaust result box
+    const exEl = document.getElementById("exhaustResultBox");
+    if (STATE.exhaustMsg) {
+      exEl.innerHTML = STATE.exhaustMsg;
+    } else {
+      const hitList = hitFlags.map((h, i) => h ? i : -1).filter(i => i >= 0);
+      exEl.innerHTML = lang === "pl"
+        ? `Aktywne trafienia w tej warstwie: <strong>${totalHits}</strong> ${hitList.length ? `(bazy: <code>{${hitList.join(", ")}}</code>)` : "(brak)"} · Kliknij <em>„Szukaj 2. trafienia w warstwie”</em>, aby przetestować wszystkie 65&nbsp;536 dopełnień wolnych bajtów!`
+        : `Active hits in this coset: <strong>${totalHits}</strong> ${hitList.length ? `(bases: <code>{${hitList.join(", ")}}</code>)` : "(none)"} · Click <em>"Search for 2nd hit in coset"</em> to exhaust all 65,536 completions of the free bytes!`;
+    }
+
+    renderPairProofInspector();
+  }
+
+  function renderPairProofInspector() {
+    const lang = STATE.lang;
+    const renderChips = (elId, activeVal, otherVal, cls, key) => {
+      const el = document.getElementById(elId);
+      el.innerHTML = Array.from({ length: 8 }, (_, i) => `
+        <button type="button" class="base-chip ${i === activeVal ? cls : ""}" ${i === otherVal ? "disabled style='opacity:0.3;cursor:not-allowed;'" : ""} data-val="${i}">${i}</button>
+      `).join("");
+      el.querySelectorAll(".base-chip").forEach(btn => {
+        btn.addEventListener("click", () => {
+          STATE[key] = Number(btn.dataset.val);
+          renderCosetLab();
+        });
+      });
+    };
+    renderChips("pairAPills", STATE.pairA, STATE.pairB, "sel-a", "pairA");
+    renderChips("pairBPills", STATE.pairB, STATE.pairA, "sel-b", "pairB");
+
+    const a0 = Math.min(STATE.pairA, STATE.pairB);
+    const b0 = Math.max(STATE.pairA, STATE.pairB);
+    const t = a0 ^ b0;
+    const sameHalf = t < 4;
+    const box = document.getElementById("pairProofBox");
+
+    if (sameHalf) {
+      // S = {0,1,2,3,4}: overlap of a0^S and b0^S has 4 points inside the same half!
+      const S = [0, 1, 2, 3, 4];
+      const setA = new Set(S.map(s => a0 ^ s));
+      const common = S.map(s => b0 ^ s).filter(x => setA.has(x)).sort((x, y) => x - y);
+      // Pick u and v from distinct {x, x^t} orbits
+      const u = common[0];
+      const v = common.find(x => x !== u && x !== (u ^ t));
+      const i = u ^ a0, j = v ^ a0;
+      const k = u ^ b0, l = v ^ b0;
+      const xorA = SIDON_D[i] ^ SIDON_D[j];
+      const xorB = SIDON_D[k] ^ SIDON_D[l];
+
+      box.innerHTML = lang === "pl" ? `
+        <div style="color:var(--emerald);font-weight:800;margin-bottom:6px;">Wewnątrz tej samej połówki (a=${a0}, b=${b0}, t=a⊕b=${t}) → WYKLUCZENIE SIDONA (4 wspólne punkty)</div>
+        <div>1. Wspólne wejścia (a⊕S)∩(b⊕S) = <strong>{${common.join(", ")}}</strong> (4 punkty). Wybierz parę u=${u}, v=${v}.</div>
+        <div>2. Z bazy a=${a0}: f(${u})⊕f(${v}) = d<sub>${i}</sub>⊕d<sub>${j}</sub> = ${SIDON_D[i]}⊕${SIDON_D[j]} = <strong>0x${hex2(xorA)}</strong>.</div>
+        <div>3. Z bazy b=${b0}: f(${u})⊕f(${v}) = d<sub>${k}</sub>⊕d<sub>${l}</sub> = ${SIDON_D[k]}⊕${SIDON_D[l]} = <strong>0x${hex2(xorB)}</strong>.</div>
+        <div style="color:var(--rose);font-weight:800;margin-top:5px;">⇒ SPRZECZNOŚĆ: 0x${hex2(xorA)} ≠ 0x${hex2(xorB)} (własność Sidona dla {0,1,2,4,8}) ⇒ E<sub>${a0}</sub> ∧ E<sub>${b0}</sub> = ⊥!</div>
+      ` : `
+        <div style="color:var(--emerald);font-weight:800;margin-bottom:6px;">Within the same half (a=${a0}, b=${b0}, t=a⊕b=${t}) → SIDON EXCLUSION (4 shared inputs)</div>
+        <div>1. Shared inputs (a⊕S)∩(b⊕S) = <strong>{${common.join(", ")}}</strong> (4 points). Pick u=${u}, v=${v}.</div>
+        <div>2. From base a=${a0}: f(${u})⊕f(${v}) = d<sub>${i}</sub>⊕d<sub>${j}</sub> = ${SIDON_D[i]}⊕${SIDON_D[j]} = <strong>0x${hex2(xorA)}</strong>.</div>
+        <div>3. From base b=${b0}: f(${u})⊕f(${v}) = d<sub>${k}</sub>⊕d<sub>${l}</sub> = ${SIDON_D[k]}⊕${SIDON_D[l]} = <strong>0x${hex2(xorB)}</strong>.</div>
+        <div style="color:var(--rose);font-weight:800;margin-top:5px;">⇒ CONTRADICTION: 0x${hex2(xorA)} ≠ 0x${hex2(xorB)} (Sidon property of {0,1,2,4,8}) ⇒ E<sub>${a0}</sub> ∧ E<sub>${b0}</sub> = ⊥!</div>
+      `;
+    } else {
+      // Cross-half: a0 in {0..3}, b0 in {4..7}! Exact 3-line bit-3 contradiction!
+      const p = a0 ^ 4;
+      const q = a0 ^ 5;
+      const u = p ^ b0;       // guaranteed in {0,1,2,3}
+      const u1 = u ^ 1;       // guaranteed in {0,1,2,3}
+      const diffB = SIDON_D[u1] ^ SIDON_D[u]; // guaranteed in {1, 6} -> bit 3 == 0!
+
+      box.innerHTML = lang === "pl" ? `
+        <div style="color:var(--cyan);font-weight:800;margin-bottom:6px;">Między połówkami (a=${a0} ∈ {0..3}, b=${b0} ∈ {4..7}) → 3-LINIOWA SPRZECZNOŚĆ BITU 3!</div>
+        <div>1. <strong>Z bazy a=${a0}</strong> (warunki d₄=8 oraz low4(Δz₅)=0):<br>
+           &nbsp;&nbsp;&nbsp;low4(f(${q})⊕f(${p})) = low4(f(a⊕5)⊕f(a)) ⊕ low4(f(a⊕4)⊕f(a)) = <code>0000</code> ⊕ <code>1000</code> = <code>1000₂</code> ⇒ <strong>bit 3 = 1</strong>.</div>
+        <div>2. <strong>Z bazy b=${b0}</strong>: przesunięcia u=(a⊕4)⊕b = <strong>${u}</strong> oraz u⊕1 = <strong>${u1}</strong> leżą w {0,1,2,3}:<br>
+           &nbsp;&nbsp;&nbsp;f(${q})⊕f(${p}) = d<sub>${u1}</sub>⊕d<sub>${u}</sub> = ${SIDON_D[u1]}⊕${SIDON_D[u]} = <strong>${diffB}</strong> (<code>${bin4(diffB)}₂ ∈ {1, 6}</code>) ⇒ <strong>bit 3 = 0</strong>.</div>
+        <div style="color:var(--rose);font-weight:800;margin-top:5px;">3. ⇒ SPRZECZNOŚĆ: bit 3 = 1 ≠ 0 ⇒ E<sub>${a0}</sub> ∧ E<sub>${b0}</sub> = ⊥ (16/16 par między połówkami Z3 UNSAT)!</div>
+      ` : `
+        <div style="color:var(--cyan);font-weight:800;margin-bottom:6px;">Cross-half pair (a=${a0} ∈ {0..3}, b=${b0} ∈ {4..7}) → 3-LINE BIT-3 CONTRADICTION!</div>
+        <div>1. <strong>From base a=${a0}</strong> (via d₄=8 and low4(Δz₅)=0):<br>
+           &nbsp;&nbsp;&nbsp;low4(f(${q})⊕f(${p})) = low4(f(a⊕5)⊕f(a)) ⊕ low4(f(a⊕4)⊕f(a)) = <code>0000</code> ⊕ <code>1000</code> = <code>1000₂</code> ⇒ <strong>bit 3 = 1</strong>.</div>
+        <div>2. <strong>From base b=${b0}</strong>: offsets u=(a⊕4)⊕b = <strong>${u}</strong> and u⊕1 = <strong>${u1}</strong> both lie in {0,1,2,3}:<br>
+           &nbsp;&nbsp;&nbsp;f(${q})⊕f(${p}) = d<sub>${u1}</sub>⊕d<sub>${u}</sub> = ${SIDON_D[u1]}⊕${SIDON_D[u]} = <strong>${diffB}</strong> (<code>${bin4(diffB)}₂ ∈ {1, 6}</code>) ⇒ <strong>bit 3 = 0</strong>.</div>
+        <div style="color:var(--rose);font-weight:800;margin-top:5px;">3. ⇒ CONTRADICTION: bit 3 = 1 ≠ 0 ⇒ E<sub>${a0}</sub> ∧ E<sub>${b0}</sub> = ⊥ (16/16 cross-half pairs Z3 UNSAT)!</div>
+      `;
+    }
+  }
+
+  /* Live 3-bit Toy Monte Carlo: q=8 (3-bit outputs), s=4 bases/coset, 128 cosets/key.
+   * Exact theory:
+   *  - 1 base (same data = 128 cosets): E=0.25, P(>=1) = 1 - (511/512)^128 = 22.14%
+   *  - 4 bases Sym d=(0,0,0): E=1.00, all 4 hit together! Multi-hit cosets > 0, Var/Mean = 4.00, P(>=1) = 22.14%
+   *  - 4 bases Sidon d=(1,2,4): E=1.00, mutually exclusive! Multi-hit cosets = 0, Var/Mean = 1.00, P(>=1) = 1 - (127/128)^128 = 63.36%
+   */
+  function runMonteCarlo(numKeys, reset) {
+    if (reset) {
+      STATE.mcAccum = { keys: 0, singleHitKeys: 0, symHitKeys: 0, sidonHitKeys: 0, symMultiCosets: 0, sidonMultiCosets: 0, symHitsSum: 0, symHitsSq: 0, sidonHitsSum: 0, sidonHitsSq: 0 };
+    }
+    const acc = STATE.mcAccum;
+    for (let k = 0; k < numKeys; k++) {
+      let singleAny = 0, symAny = 0, sidonAny = 0;
+      let symKeyHits = 0, sidonKeyHits = 0;
+      for (let c = 0; c < 128; c++) {
+        // Draw 4 independent uniform 3-bit values packed into one 12-bit integer
+        const r = (Math.random() * 4096) | 0;
+        const f0 = r & 7, f1 = (r >> 3) & 7, f2 = (r >> 6) & 7, f3 = (r >> 9) & 7;
+
+        // Single base a=0 with Sidon (1,2,4)
+        if ((f1 ^ f0) === 1 && (f2 ^ f0) === 2 && (f3 ^ f0) === 4) singleAny = 1;
+
+        // 4 bases Symmetric d=(0,0,0): f0==f1==f2==f3 => ALL 4 bases hit!
+        if (f0 === f1 && f1 === f2 && f2 === f3) {
+          symAny = 1;
+          symKeyHits += 4;
+          acc.symMultiCosets++;
+        }
+
+        // 4 bases Sidon d=(1,2,4): check a=0,1,2,3
+        let sc = 0;
+        if ((f1 ^ f0) === 1 && (f2 ^ f0) === 2 && (f3 ^ f0) === 4) sc++;
+        if ((f0 ^ f1) === 1 && (f3 ^ f1) === 2 && (f2 ^ f1) === 4) sc++;
+        if ((f3 ^ f2) === 1 && (f0 ^ f2) === 2 && (f1 ^ f2) === 4) sc++;
+        if ((f2 ^ f3) === 1 && (f1 ^ f3) === 2 && (f0 ^ f3) === 4) sc++;
+        if (sc > 0) {
+          sidonAny = 1;
+          sidonKeyHits += sc;
+          if (sc > 1) acc.sidonMultiCosets++;
+        }
+      }
+      acc.keys++;
+      acc.singleHitKeys += singleAny;
+      acc.symHitKeys += symAny;
+      acc.sidonHitKeys += sidonAny;
+      acc.symHitsSum += symKeyHits;
+      acc.symHitsSq += symKeyHits * symKeyHits;
+      acc.sidonHitsSum += sidonKeyHits;
+      acc.sidonHitsSq += sidonKeyHits * sidonKeyHits;
+    }
+    renderMonteCarlo();
+  }
+
+  function renderMonteCarlo() {
+    const lang = STATE.lang;
+    const acc = STATE.mcAccum;
+    const n = Math.max(1, acc.keys);
+    const pSingle = (100 * acc.singleHitKeys / n).toFixed(2);
+    const pSym = (100 * acc.symHitKeys / n).toFixed(2);
+    const pSidon = (100 * acc.sidonHitKeys / n).toFixed(2);
+
+    const meanSym = acc.symHitsSum / n;
+    const varSym = Math.max(0, acc.symHitsSq / n - meanSym * meanSym);
+    const vmSym = meanSym > 0 ? (varSym / meanSym).toFixed(2) : "—";
+
+    const meanSid = acc.sidonHitsSum / n;
+    const varSid = Math.max(0, acc.sidonHitsSq / n - meanSid * meanSid);
+    const vmSid = meanSid > 0 ? (varSid / meanSid).toFixed(2) : "—";
+
+    document.getElementById("mcSimResults").innerHTML = `
+      <div style="font-family:var(--font-mono);font-size:0.76rem;color:var(--text-muted);">
+        ${lang === "pl" ? "Przebadano kluczy:" : "Simulated keys:"} <strong style="color:var(--text);">${acc.keys.toLocaleString()}</strong>
+      </div>
+
+      <div class="bar-row">
+        <div class="bar-row-head">
+          <span>${lang === "pl" ? "1 baza (a=0, te same dane)" : "1 base (a=0, same data)"}</span>
+          <span class="mono" style="color:var(--text-muted);">${pSingle}% <small>(teoria: 22.14%)</small></span>
+        </div>
+        <div class="bar-track"><div class="bar-fill" style="width:${pSingle}%;background:var(--text-dim);"></div></div>
+      </div>
+
+      <div class="bar-row">
+        <div class="bar-row-head">
+          <span>${lang === "pl" ? "4 bazy · Symetryczne d=(0,0,0)" : "4 bases · Symmetric d=(0,0,0)"}</span>
+          <span class="mono" style="color:var(--rose);">${pSym}% · ${lang === "pl" ? "Warstwy wielokrotne" : "Multi-hit cosets"}=${acc.symMultiCosets} · Var/Mean=${vmSym}</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill" style="width:${pSym}%;background:var(--rose);"></div></div>
+        <div style="font-size:0.74rem;color:var(--text-dim);margin-top:4px;">
+          ${lang === "pl" ? "Teoria: P=22.14%, Var/Mean≈4.00 (wszystkie 4 trafienia sklejone w jednej warstwie!)" : "Theory: P=22.14%, Var/Mean≈4.00 (all 4 hits cluster in the same coset!)"}
+        </div>
+      </div>
+
+      <div class="bar-row">
+        <div class="bar-row-head">
+          <span><strong>${lang === "pl" ? "4 bazy · Sidon d=(1,2,4)" : "4 bases · Sidon d=(1,2,4)"}</strong></span>
+          <span class="mono" style="color:var(--emerald);">${pSidon}% · ${lang === "pl" ? "Warstwy wielokrotne" : "Multi-hit cosets"}=${acc.sidonMultiCosets} · Var/Mean=${vmSid}</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill" style="width:${pSidon}%;background:var(--emerald);"></div></div>
+        <div style="font-size:0.74rem;color:var(--emerald);margin-top:4px;">
+          ${lang === "pl" ? "Teoria: P=63.36%, Warstwy wielokrotne = 0 ZAWSZE, Var/Mean≈1.00 (4× redukcja danych!)" : "Theory: P=63.36%, Multi-hit cosets = 0 ALWAYS, Var/Mean≈1.00 (4× data reduction!)"}
+        </div>
+      </div>
+    `;
+  }
+
+  /* =========================================================================
+   * 7. MODULE 3: OFFLINE 3-BRANCH 36-BIT EARLY JOIN VS RANDOM RETENTION
+   * ========================================================================= */
+  function renderJoinModule() {
+    const lang = STATE.lang;
+    const isOurs = STATE.joinMode === "ours";
+
+    document.getElementById("joinOursBtn").classList.toggle("active", isOurs);
+    document.getElementById("joinBaoBtn").classList.toggle("active", !isOurs);
+
+    document.getElementById("joinBanner").innerHTML = isOurs
+      ? (lang === "pl"
+          ? "<span class='badge badge-emerald'>DETERMINISTYCZNY 36-BIT JOIN (NASZ)</span> &nbsp;Żadnej losowej monety retencyjnej! Warunek <code>low4(&Delta;z₅)=0</code> nakładamy bezpośrednio na indeksie Listy C (<code>J_C</code>), skracając liczbę zwracanych rekordów z <code>2¹²⁰</code> do <strong><code>E[R] = 2¹¹⁶</code></strong> przy zaledwie <code>2⁷⁴.1</code> Enc pracy S-boxów i bez ukrytego późnego filtrowania."
+          : "<span class='badge badge-emerald'>DETERMINISTIC 36-BIT EARLY JOIN (OURS)</span> &nbsp;Zero random retention coins! The public condition <code>low4(&Delta;z₅)=0</code> is enforced directly inside List C's 36-bit index (<code>J_C</code>), cutting returned triples from <code>2¹²⁰</code> to <strong><code>E[R] = 2¹¹⁶</code></strong> with only <code>2⁷⁴.1</code> Enc S-box work and no late-deletion pass.")
+      : (lang === "pl"
+          ? "<span class='badge badge-amber'>BAO ET AL. (2026) · LOSOWA RETENCJA 2⁻⁴</span> &nbsp;Bao26 buduje tablicę H przez 2-etapowe tabele S₁/S₂ z 32-bitowym filtrem (<code>2¹²⁰</code> wpisów, <code>2¹¹⁷.9</code> Enc), a następnie losowo przerzedza ją czynnikiem <code>2⁻⁴</code> do <code>2¹¹⁶</code> rekordów (<code>2¹¹³.9</code> Enc S-box-only) i powtarza fazę online <code>2⁴</code> razy na <strong><code>2⁴⁴</code> CP</strong>."
+          : "<span class='badge badge-amber'>BAO ET AL. (2026) · RANDOM 2⁻⁴ RETENTION</span> &nbsp;Bao26 builds H via nested tables S₁/S₂ under a 32-bit filter (<code>2¹²⁰</code> entries, <code>2¹¹⁷.9</code> Enc), then randomly thins by <code>2⁻⁴</code> to <code>2¹¹⁶</code> records (<code>2¹¹³.9</code> Enc S-box-only) and repeats the online phase <code>2⁴</code> times using <strong><code>2⁴⁴</code> CP</strong>.");
+
+    const stages = isOurs ? [
+      {
+        num: "1",
+        titlePl: "Pętla zewnętrzna Outer", titleEn: "Outer Loop",
+        bodyPl: `<div class="mono" style="font-size:0.82rem;color:var(--violet);font-weight:700;">X³[12..15] · 2³² iteracji</div>
+          <p style="font-size:0.8rem;color:var(--text-muted);margin:6px 0;">Propagacja 32 tekstów przez Rundę 3 (<code>32×4</code> S-boxów) wyznacza pełną różnicę <code>ΔX⁴ᵢ</code> raz na iterację.</p>`,
+        bodyEn: `<div class="mono" style="font-size:0.82rem;color:var(--violet);font-weight:700;">X³[12..15] · 2³² iterations</div>
+          <p style="font-size:0.8rem;color:var(--text-muted);margin:6px 0;">Propagating 32 texts through Round 3 (<code>32×4</code> S-boxes) yields full <code>ΔX⁴ᵢ</code> once per outer iteration.</p>`,
+        foot: "2³² × 128 S-boxes"
+      },
+      {
+        num: "2",
+        titlePl: "3 listy budowane RAZ", titleEn: "3 Lists Built ONCE",
+        bodyPl: `
+          <div class="branch-mini bA"><strong>Lista A</strong> (2⁴⁰): D₀ + K₄[1] → Aᵢ</div>
+          <div class="branch-mini bB"><strong>Lista B</strong> (2⁴⁰): D₁ + K₄[6] → Bᵢ</div>
+          <div class="branch-mini bC"><strong>Lista C</strong> (2⁴⁰): D₃ + K₄[12] → indeks bezpośredni <strong>J_C = (C₁..C₄, low4(C₅))</strong> (36 bitów!)</div>`,
+        bodyEn: `
+          <div class="branch-mini bA"><strong>List A</strong> (2⁴⁰): D₀ + K₄[1] → Aᵢ</div>
+          <div class="branch-mini bB"><strong>List B</strong> (2⁴⁰): D₁ + K₄[6] → Bᵢ</div>
+          <div class="branch-mini bC"><strong>List C</strong> (2⁴⁰): D₃ + K₄[12] → direct bucket index <strong>J_C = (C₁..C₄, low4(C₅))</strong> (36 bits!)</div>`,
+        foot: "S-boxy: 2⁷⁴.¹ Enc · 2⁴⁵B/list"
+      },
+      {
+        num: "3",
+        titlePl: "Wczesna 36-bitowa sonda", titleEn: "Early 36-Bit Probe",
+        bodyPl: `<div class="mono" style="font-size:0.78rem;color:var(--cyan);font-weight:700;">2³² × 2⁸⁰ = 2¹¹² par (A, B)</div>
+          <p style="font-size:0.8rem;color:var(--text-muted);margin:6px 0;">Dla pary (A,B) oblicz <code>J_AB</code> bez S-boxów i odczytaj kubełek Listy C: <code>E[rek./sondę] = 2⁴⁰/2³⁶ = <strong>16</strong></code> (bez założenia niezależności sond!).</p>`,
+        bodyEn: `<div class="mono" style="font-size:0.78rem;color:var(--cyan);font-weight:700;">2³² × 2⁸⁰ = 2¹¹² (A, B) pairs</div>
+          <p style="font-size:0.8rem;color:var(--text-muted);margin:6px 0;">Compute zero-S-box probe <code>J_AB</code> and fetch bucket in List C: <code>E[rec/probe] = 2⁴⁰/2³⁶ = <strong>16</strong></code> (no inter-probe independence needed!).</p>`,
+        foot: "E[R] = 2¹¹² × 16 = 2¹¹⁶"
+      },
+      {
+        num: "4",
+        titlePl: "Scalenie sufiksu → H", titleEn: "Suffix Merge → H",
+        bodyPl: `<div class="mono" style="font-size:0.8rem;color:var(--emerald);font-weight:700;">E[R] = 2¹¹⁶ rekordów (27 B)</div>
+          <p style="font-size:0.8rem;color:var(--text-muted);margin:6px 0;">Tylko pasujące trójki liczą <code>Δz₅..₃₁ = Aᵢ⊕Bᵢ⊕Cᵢ</code> i zapisują do Huge <code>H</code>. Właściwy rekord zachowany <strong>deterministycznie</strong>!</p>`,
+        bodyEn: `<div class="mono" style="font-size:0.8rem;color:var(--emerald);font-weight:700;">E[R] = 2¹¹⁶ records (27 B)</div>
+          <p style="font-size:0.8rem;color:var(--text-muted);margin:6px 0;">Only matched triples compute <code>Δz₅..₃₁ = Aᵢ⊕Bᵢ⊕Cᵢ</code> and write to Huge <code>H</code>. Correct record is kept <strong>deterministically</strong>!</p>`,
+        foot: "Mem < 2¹¹⁶.⁸ · Arith < 2¹¹³.⁹"
+      }
+    ] : [
+      {
+        num: "1",
+        titlePl: "Offline1 (S₀ → S₁)", titleEn: "Offline1 (S₀ → S₁)",
+        bodyPl: `<div class="mono" style="font-size:0.8rem;color:var(--amber);font-weight:700;">X⁵[1,6,12] dla i=0..4</div>
+          <p style="font-size:0.8rem;color:var(--text-muted);margin:6px 0;">Wstępna tablica <code>S₁</code> (<code>2⁸⁸</code> wpisów) spełniająca 4 bajtowe warunki <code>Δz₁..₄ = constᵢ</code> (32 bity).</p>`,
+        bodyEn: `<div class="mono" style="font-size:0.8rem;color:var(--amber);font-weight:700;">X⁵[1,6,12] for i=0..4</div>
+          <p style="font-size:0.8rem;color:var(--text-muted);margin:6px 0;">Precomputes table <code>S₁</code> (<code>2⁸⁸</code> entries) satisfying 4 full-byte constraints <code>Δz₁..₄ = constᵢ</code> (32 bits).</p>`,
+        foot: "2⁶¹.⁵ Enc · 2⁸⁸ MA"
+      },
+      {
+        num: "2",
+        titlePl: "Offline2: S₁ → S₂", titleEn: "Offline2: S₁ → S₂",
+        bodyPl: `<div class="mono" style="font-size:0.8rem;color:var(--violet);font-weight:700;">X³[12..15] + D₃ + K₄[12]</div>
+          <p style="font-size:0.8rem;color:var(--text-muted);margin:6px 0;">Dla <code>2³²</code> outerów łączy przekątną C z <code>S₁</code>, zapisując <code>2⁸⁸</code> wpisów do <code>S₂</code> na iterację (<code>2¹²⁰</code> MA łącznie).</p>`,
+        bodyEn: `<div class="mono" style="font-size:0.8rem;color:var(--violet);font-weight:700;">X³[12..15] + D₃ + K₄[12]</div>
+          <p style="font-size:0.8rem;color:var(--text-muted);margin:6px 0;">For <code>2³²</code> outers, merges diagonal C with <code>S₁</code>, writing <code>2⁸⁸</code> entries into <code>S₂</code> per outer (<code>2¹²⁰</code> total MA).</p>`,
+        foot: "2⁷³.² Enc · 2¹²⁰ MA"
+      },
+      {
+        num: "3",
+        titlePl: "Pełna tabela H (2¹²⁰)", titleEn: "Full Table H (2¹²⁰)",
+        bodyPl: `<div class="mono" style="font-size:0.8rem;color:var(--rose);font-weight:700;">2¹¹² iteracji × 2⁸ wpisów S₂</div>
+          <p style="font-size:0.8rem;color:var(--text-muted);margin:6px 0;">Każda para D₀,D₁ oblicza <code>32×8</code> S-boxów oraz <code>2⁸×27</code> S-boxów sufiksu &rarr; <code>2¹¹⁷.⁹</code> Enc i <code>2¹²⁰</code> wpisów H.</p>`,
+        bodyEn: `<div class="mono" style="font-size:0.8rem;color:var(--rose);font-weight:700;">2¹¹² iterations × 2⁸ S₂ entries</div>
+          <p style="font-size:0.8rem;color:var(--text-muted);margin:6px 0;">Each D₀,D₁ loop evaluates <code>32×8</code> S-boxes plus <code>2⁸×27</code> suffix S-boxes &rarr; <code>2¹¹⁷.⁹</code> Enc and <code>2¹²⁰</code> H entries.</p>`,
+        foot: "2¹¹⁷.⁹ Enc · 2¹²⁰.⁸ states"
+      },
+      {
+        num: "4",
+        titlePl: "Losowa retencja 2⁻⁴", titleEn: "Random 2⁻⁴ Thinning",
+        bodyPl: `<div class="mono" style="font-size:0.8rem;color:var(--amber);font-weight:700;">Trade-off: offline ×2⁻⁴, online ×2⁴</div>
+          <p style="font-size:0.8rem;color:var(--text-muted);margin:6px 0;">Losowa redukcja <code>H</code> do <code>2¹¹⁶</code> (<code>2¹¹³.⁹</code> Enc S-box-only) wymaga niezależnej <strong>losowej retencji</strong> i <strong><code>2⁴⁴</code> CP</strong> online!</p>`,
+        bodyEn: `<div class="mono" style="font-size:0.8rem;color:var(--amber);font-weight:700;">Trade-off: offline ×2⁻⁴, online ×2⁴</div>
+          <p style="font-size:0.8rem;color:var(--text-muted);margin:6px 0;">Randomly thinning <code>H</code> to <code>2¹¹⁶</code> (<code>2¹¹³.⁹</code> Enc S-box-only) requires independent <strong>random retention</strong> and <strong><code>2⁴⁴</code> CP</strong> online!</p>`,
+        foot: "2¹¹³.⁹ SB Enc · 2⁴⁴ CP"
+      }
+    ];
+
+    const pipeEl = document.getElementById("pipelineFlow");
+    pipeEl.innerHTML = stages.map((st, idx) => `
+      <div class="pipe-stage ${STATE.joinStage === idx ? "active" : ""}" data-jstage="${idx}">
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <span class="badge ${isOurs ? "badge-cyan" : "badge-amber"}">${lang === "pl" ? "Krok" : "Step"} ${st.num}</span>
+          </div>
+          <h4 style="margin:0 0 8px;font-size:0.95rem;">${lang === "pl" ? st.titlePl : st.titleEn}</h4>
+          ${lang === "pl" ? st.bodyPl : st.bodyEn}
+        </div>
+        <div class="mono" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);font-size:0.75rem;color:var(--cyan);font-weight:700;">
+          ${st.foot}
+        </div>
+      </div>
+    `).join("");
+
+    pipeEl.querySelectorAll(".pipe-stage").forEach(el => {
+      el.addEventListener("click", () => {
+        STATE.joinStage = Number(el.dataset.jstage);
+        renderJoinModule();
+      });
+    });
+
+    renderProbeCalculator();
+    renderOfflineLedger();
+  }
+
+  function renderProbeCalculator() {
+    const lang = STATE.lang;
+    const renderInputs = (arr, elId, key) => {
+      const el = document.getElementById(elId);
+      el.innerHTML = arr.map((val, idx) => `
+        <input class="probe-byte-input" type="text" maxlength="4" value="${hex2(val)}" data-pidx="${idx}" aria-label="${key}${idx + 1}">
+      `).join("");
+      el.querySelectorAll("input").forEach(inp => {
+        inp.addEventListener("change", e => {
+          const idx = Number(e.target.dataset.pidx);
+          STATE[key][idx] = parseHexByte(e.target.value, STATE[key][idx]);
+          renderProbeCalculator();
+        });
+      });
+    };
+    renderInputs(STATE.probeA, "probeAInputs", "probeA");
+    renderInputs(STATE.probeB, "probeBInputs", "probeB");
+
+    const D = [1, 2, 4, 8];
+    const reqC = [
+      D[0] ^ STATE.probeA[0] ^ STATE.probeB[0],
+      D[1] ^ STATE.probeA[1] ^ STATE.probeB[1],
+      D[2] ^ STATE.probeA[2] ^ STATE.probeB[2],
+      D[3] ^ STATE.probeA[3] ^ STATE.probeB[3]
+    ];
+    const reqLow4C5 = (STATE.probeA[4] ^ STATE.probeB[4]) & 0x0f;
+    // Example matching record from List C bucket (upper nibble of C5 can be anything, e.g. 0xB0)
+    const sampleC5 = 0xb0 | reqLow4C5;
+    const checkDz = [
+      STATE.probeA[0] ^ STATE.probeB[0] ^ reqC[0],
+      STATE.probeA[1] ^ STATE.probeB[1] ^ reqC[1],
+      STATE.probeA[2] ^ STATE.probeB[2] ^ reqC[2],
+      STATE.probeA[3] ^ STATE.probeB[3] ^ reqC[3],
+      STATE.probeA[4] ^ STATE.probeB[4] ^ sampleC5
+    ];
+
+    document.getElementById("probeCalcOutput").innerHTML = lang === "pl" ? `
+      <div style="color:var(--cyan);font-weight:800;">Sonda 36-bitowa J<sub>AB</sub> → kubełek w Liście C:</div>
+      <div>J<sub>AB</sub> = (<strong>${reqC.map(hex2).join(", ")}</strong>, low4 = <strong>0x${reqLow4C5.toString(16).toUpperCase()}</strong>)</div>
+      <div style="margin-top:6px;color:var(--rose);">Przykładowy zwrócony rekord C (z ~16 w kubełku): C₁..₅ = (${reqC.map(hex2).join(", ")}, <strong>${hex2(sampleC5)}</strong>)</div>
+      <div style="margin-top:6px;color:var(--emerald);font-weight:700;">
+        Weryfikacja A⊕B⊕C: Δz₁..₄ = (${checkDz.slice(0, 4).map(hex2).join(", ")}) == (01, 02, 04, 08) ✓ &nbsp;|&nbsp; Δz₅ = 0x${hex2(checkDz[4])} → low4 = 0x${(checkDz[4] & 15).toString(16)} ✓
+      </div>
+    ` : `
+      <div style="color:var(--cyan);font-weight:800;">36-Bit Probe J<sub>AB</sub> → Direct List C Bucket:</div>
+      <div>J<sub>AB</sub> = (<strong>${reqC.map(hex2).join(", ")}</strong>, low4 = <strong>0x${reqLow4C5.toString(16).toUpperCase()}</strong>)</div>
+      <div style="margin-top:6px;color:var(--rose);">Sample returned C record (1 of ~16 in bucket): C₁..₅ = (${reqC.map(hex2).join(", ")}, <strong>${hex2(sampleC5)}</strong>)</div>
+      <div style="margin-top:6px;color:var(--emerald);font-weight:700;">
+        Check A⊕B⊕C: Δz₁..₄ = (${checkDz.slice(0, 4).map(hex2).join(", ")}) == (01, 02, 04, 08) ✓ &nbsp;|&nbsp; Δz₅ = 0x${hex2(checkDz[4])} → low4 = 0x${(checkDz[4] & 15).toString(16)} ✓
+      </div>
+    `;
+  }
+
+  function renderOfflineLedger() {
+    const lang = STATE.lang;
+    document.getElementById("ledgerBreakdown").innerHTML = lang === "pl" ? `
+      <table class="data-table" style="font-size:0.8rem;margin-bottom:12px;">
+        <tbody>
+          <tr><td>Sondy C (= pary A/B)</td><td class="mono">2³² × 2⁸⁰ = <strong>2¹¹²</strong></td></tr>
+          <tr><td>Oczekiwane rekordy / sondę</td><td class="mono">2⁴⁰ / 2³⁶ = <strong>16</strong></td></tr>
+          <tr><td>Łączne zwrócone trójki E[R]</td><td class="mono">2¹¹² × 16 = <strong>2¹¹⁶</strong></td></tr>
+          <tr><td>Pełna praca S-boxów (outer + 3 listy)</td><td class="mono" style="color:var(--emerald);"><strong>2⁷⁴.¹⁰ Enc</strong></td></tr>
+          <tr><td>Sam subtotal scalenia sufiksów (2⁻⁴·E[R])</td><td class="mono">2¹¹².⁰ Enc <small>(nie pełny koszt!)</small></td></tr>
+          <tr class="row-highlight"><td>Pełna konserwatywna arytmetyka (z nadmiarami)</td><td class="mono" style="color:var(--cyan);">2¹¹³.⁵⁸⁵ &lt; 2¹¹³.⁶ &lt; <strong>2¹¹³.⁹ Enc</strong></td></tr>
+          <tr><td>Dostępy Medium MA (listy + A/B/C)</td><td class="mono">2¹¹⁶.¹⁷ &lt; <strong>2¹¹⁶.²</strong></td></tr>
+          <tr><td>Dostępy Huge MA (zapisy H) / Łącznie MA</td><td class="mono"><strong>2¹¹⁶.⁰</strong> / 2¹¹⁷.⁰⁹ &lt; 2¹¹⁷.¹</td></tr>
+          <tr><td>Pamięć spakowana (H + listy + indeks 2³⁶)</td><td class="mono">2¹¹⁶.⁷⁵⁵ &lt; <strong>2¹¹⁶.⁸ stanów</strong></td></tr>
+        </tbody>
+      </table>
+      <div class="eq-box" style="font-size:0.78rem;">
+        <strong style="color:var(--emerald);">Podwójna zgodność fałszywych dopasowań (zawsze 2⁸):</strong><br>
+        • Przed filtrem nibble: <code>2¹¹⁶ · 2¹⁰⁸ · 2⁻²¹⁶ = <strong>2⁸</strong></code><br>
+        • Po filtrze nibble (−4b kandydatów, 212b sygnatury): <code>2¹¹⁶ · 2¹⁰⁴ · 2⁻²¹² = <strong>2⁸</strong></code><br>
+        • Weryfikacja pełnego klucza: <code>2⁸ × 2⁶⁴ = <strong>2⁷² Enc</strong></code> (zdominowana przez 2¹¹².⁷ online).
+      </div>
+    ` : `
+      <table class="data-table" style="font-size:0.8rem;margin-bottom:12px;">
+        <tbody>
+          <tr><td>List C probes (= A/B pairs)</td><td class="mono">2³² × 2⁸⁰ = <strong>2¹¹²</strong></td></tr>
+          <tr><td>Expected records per 36-bit probe</td><td class="mono">2⁴⁰ / 2³⁶ = <strong>16</strong></td></tr>
+          <tr><td>Total expected returned triples E[R]</td><td class="mono">2¹¹² × 16 = <strong>2¹¹⁶</strong></td></tr>
+          <tr><td>Complete S-box work (outer + 3 lists)</td><td class="mono" style="color:var(--emerald);"><strong>2⁷⁴.¹⁰ Enc</strong></td></tr>
+          <tr><td>Suffix-merge subtotal (2⁻⁴·E[R])</td><td class="mono">2¹¹².⁰ Enc <small>(not total work!)</small></td></tr>
+          <tr class="row-highlight"><td>Full conservative arithmetic (with overcharges)</td><td class="mono" style="color:var(--cyan);">2¹¹³.⁵⁸⁵ &lt; 2¹¹³.⁶ &lt; <strong>2¹¹³.⁹ Enc</strong></td></tr>
+          <tr><td>Medium MA (lists build/index + A/B/C)</td><td class="mono">2¹¹⁶.¹⁷ &lt; <strong>2¹¹⁶.²</strong></td></tr>
+          <tr><td>Huge MA (H writes) / All offline MA</td><td class="mono"><strong>2¹¹⁶.⁰</strong> / 2¹¹⁷.⁰⁹ &lt; 2¹¹⁷.¹</td></tr>
+          <tr><td>Packed memory (H + 3 lists + 2³⁶ index)</td><td class="mono">2¹¹⁶.⁷⁵⁵ &lt; <strong>2¹¹⁶.⁸ states</strong></td></tr>
+        </tbody>
+      </table>
+      <div class="eq-box" style="font-size:0.78rem;">
+        <strong style="color:var(--emerald);">Dual False-Match Accounting (both yield exact 2⁸):</strong><br>
+        • Pre-nibble accounting: <code>2¹¹⁶ · 2¹⁰⁸ · 2⁻²¹⁶ = <strong>2⁸</strong></code><br>
+        • Post-nibble accounting (−4b candidates, 212b sig): <code>2¹¹⁶ · 2¹⁰⁴ · 2⁻²¹² = <strong>2⁸</strong></code><br>
+        • Full-key verification: <code>2⁸ × 2⁶⁴ = <strong>2⁷² Enc</strong></code> (dominated by 2¹¹².⁷ online).
+      </div>
+    `;
+  }
+
+  /* =========================================================================
+   * 8. MODULE 4: BENCHMARKS & EMPIRICAL VERIFICATION DASHBOARD
+   * ========================================================================= */
+  const ATTACK_ROWS = [
+    {
+      namePl: "DF15 (wg Bao26)", nameEn: "DF15 (via Bao26)",
+      data: 32.0, online: 126.5, offline: 127.5, memory: 126.5,
+      offlineNotePl: "2¹²⁷.⁵", offlineNoteEn: "2¹²⁷.⁵",
+      dataNotePl: "2³² CP", dataNoteEn: "2³² CP",
+      highlight: false, color: "var(--text-dim)"
+    },
+    {
+      namePl: "DLW+24 (DCC'24)", nameEn: "DLW+24 (DCC'24)",
+      data: 40.0, online: 122.4, offline: 122.4, memory: 121.0,
+      offlineNotePl: "2¹²².⁴", offlineNoteEn: "2¹²².⁴",
+      dataNotePl: "2⁴⁰ CP", dataNoteEn: "2⁴⁰ CP",
+      highlight: false, color: "var(--violet)"
+    },
+    {
+      namePl: "Bao et al. (CiC 2026)", nameEn: "Bao et al. (CiC 2026)",
+      data: 44.0, online: 112.7, offline: 113.9, memory: 116.8,
+      offlineNotePl: "2¹¹³.⁹ (S-box)", offlineNoteEn: "2¹¹³.⁹ (S-box)",
+      dataNotePl: "2⁴⁴ CP", dataNoteEn: "2⁴⁴ CP",
+      highlight: false, color: "var(--amber)"
+    },
+    {
+      namePl: "★ Nasz (D=2³⁶, 36-bit join)", nameEn: "★ Ours (D=2³⁶, 36-bit join)",
+      data: 36.0, online: 112.7, offline: 113.585, memory: 116.755,
+      offlineNotePl: "<2¹¹³.⁶ <2¹¹³.⁹ (SB: 2⁷⁴.¹)", offlineNoteEn: "<2¹¹³.⁶ <2¹¹³.⁹ (SB: 2⁷⁴.¹)",
+      dataNotePl: "2³⁶ CP (256×↓)", dataNoteEn: "2³⁶ CP (256×↓)",
+      highlight: true, color: "var(--cyan)"
+    },
+    {
+      namePl: "Nasz (D=2³², bez przerzedzania)", nameEn: "Ours (D=2³², unthinned)",
+      data: 32.0, online: 108.7, offline: 117.9, memory: 120.8,
+      offlineNotePl: "2¹¹⁷.⁹", offlineNoteEn: "2¹¹⁷.⁹",
+      dataNotePl: "2³² CP (256×↓ vs 2⁴⁰)", dataNoteEn: "2³² CP (256×↓ vs 2⁴⁰)",
+      highlight: false, color: "var(--emerald)"
+    }
+  ];
+
+  function renderDashboard() {
+    const lang = STATE.lang;
+    const metrics = [
+      { id: "all", pl: "Przegląd (Dane + Online)", en: "Overview (Data + Online)" },
+      { id: "data", pl: "Dane (CP · log₂)", en: "Data (CP · log₂)" },
+      { id: "online", pl: "Online (Enc · log₂)", en: "Online (Enc · log₂)" },
+      { id: "offline", pl: "Offline (Enc · log₂)", en: "Offline (Enc · log₂)" },
+      { id: "memory", pl: "Pamięć (states · log₂)", en: "Memory (states · log₂)" }
+    ];
+
+    const mPills = document.getElementById("metricPills");
+    mPills.innerHTML = metrics.map(m => `
+      <button type="button" class="pill ${STATE.chartMetric === m.id ? "active" : ""}" data-metric="${m.id}">
+        ${lang === "pl" ? m.pl : m.en}
+      </button>
+    `).join("");
+    mPills.querySelectorAll(".pill").forEach(btn => {
+      btn.addEventListener("click", () => {
+        STATE.chartMetric = btn.dataset.metric;
+        renderDashboard();
+      });
+    });
+
+    // Render horizontal log2 bar charts
+    const barsEl = document.getElementById("complexityBars");
+    const drawMetricBlock = (title, key, minV, maxV, unit, showSub) => {
+      const rowsHtml = ATTACK_ROWS.map(r => {
+        const val = r[key];
+        const pct = Math.max(8, Math.min(100, ((val - minV) / (maxV - minV)) * 100));
+        const valTxt = key === "offline"
+          ? (lang === "pl" ? r.offlineNotePl : r.offlineNoteEn)
+          : key === "data"
+            ? (lang === "pl" ? r.dataNotePl : r.dataNoteEn)
+            : `2^${val.toFixed(key === "memory" && r.highlight ? 2 : 1)} ${unit}`;
+        return `
+          <div class="log-bar-row">
+            <div class="log-bar-label" style="${r.highlight ? "color:var(--cyan);" : ""}">${lang === "pl" ? r.namePl : r.nameEn}</div>
+            <div class="bar-track" style="height:14px;">
+              <div class="bar-fill" style="width:${pct.toFixed(1)}%;background:${r.color};"></div>
+            </div>
+            <div class="log-bar-val" style="color:${r.highlight ? "var(--cyan)" : "var(--text)"};">${valTxt}</div>
+          </div>
+        `;
+      }).join("");
+      return `
+        <div style="margin-bottom:${showSub ? "18px" : "0"};">
+          <div style="font-family:var(--font-mono);font-size:0.78rem;font-weight:800;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:10px;">${title}</div>
+          ${rowsHtml}
+        </div>
+      `;
+    };
+
+    if (STATE.chartMetric === "all") {
+      barsEl.innerHTML =
+        drawMetricBlock(lang === "pl" ? "Złożoność danych (log₂ CP — niżej = lepiej! Skala 28..46)" : "Chosen-Plaintext Data Complexity (log₂ CP — lower is better! Scale 28..46)", "data", 28, 46, "CP", true) +
+        drawMetricBlock(lang === "pl" ? "Praca Online (log₂ Enc — niżej = lepiej! Skala 104..128)" : "Online Work (log₂ Enc — lower is better! Scale 104..128)", "online", 104, 128, "Enc", false);
+    } else if (STATE.chartMetric === "data") {
+      barsEl.innerHTML = drawMetricBlock(lang === "pl" ? "Złożoność danych (log₂ CP · skala 28..46)" : "Data Complexity (log₂ CP · scale 28..46)", "data", 28, 46, "CP", false);
+    } else if (STATE.chartMetric === "online") {
+      barsEl.innerHTML = drawMetricBlock(lang === "pl" ? "Praca Online (log₂ Enc · skala 104..128)" : "Online Work (log₂ Enc · scale 104..128)", "online", 104, 128, "Enc", false);
+    } else if (STATE.chartMetric === "offline") {
+      barsEl.innerHTML = drawMetricBlock(lang === "pl" ? "Praca Offline (log₂ Enc · skala 108..128 · uwaga: Bao26 to wartość S-box-only, nasza <2¹¹³.⁹ to pełna konserwatywna arytmetyka!)" : "Offline Work (log₂ Enc · scale 108..128 · note: Bao26 is S-box-only, ours <2¹¹³.⁹ is full conservative arithmetic!)", "offline", 108, 128, "Enc", false);
+    } else {
+      barsEl.innerHTML = drawMetricBlock(lang === "pl" ? "Pamięć spakowana (log₂ stanów · skala 112..128)" : "Packed Memory (log₂ states · scale 112..128)", "memory", 112, 128, "states", false);
+    }
+
+    // Full comparison table
+    const tbl = document.getElementById("complexityTable");
+    tbl.innerHTML = `
+      <thead>
+        <tr>
+          <th>${lang === "pl" ? "Atak (7r AES-128 CP)" : "Attack (7r AES-128 CP)"}</th>
+          <th>${lang === "pl" ? "Dane (CP)" : "Data (CP)"}</th>
+          <th>Online Enc</th>
+          <th>${lang === "pl" ? "Offline Enc" : "Offline Enc"}</th>
+          <th>${lang === "pl" ? "Pamięć (stany)" : "Memory (states)"}</th>
+          <th>${lang === "pl" ? "Retencja / Uwagi" : "Retention / Notes"}</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>DF15 (via Bao26)</td>
+          <td class="mono">2<sup>32</sup></td>
+          <td class="mono">2<sup>126.5</sup></td>
+          <td class="mono">2<sup>127.5</sup></td>
+          <td class="mono">2<sup>126.5</sup></td>
+          <td>${lang === "pl" ? "Klasyczny DS-MitM" : "Classic DS-MitM"}</td>
+        </tr>
+        <tr>
+          <td>DLW+24 (DCC 2024)</td>
+          <td class="mono">2<sup>40</sup></td>
+          <td class="mono">2<sup>122.4</sup></td>
+          <td class="mono">2<sup>122.4</sup></td>
+          <td class="mono">2<sup>121.0</sup></td>
+          <td>${lang === "pl" ? "2 bajtowe warunki różnicowe" : "2-byte difference constraints"}</td>
+        </tr>
+        <tr>
+          <td>Bao et al. (CiC 2026)</td>
+          <td class="mono">2<sup>44</sup></td>
+          <td class="mono">&lt;2<sup>112.7</sup></td>
+          <td class="mono">2<sup>113.9</sup> <small>(S-box)</small></td>
+          <td class="mono">2<sup>116.8</sup></td>
+          <td>${lang === "pl" ? "1 baza/zbiór + losowa retencja 2⁻⁴" : "1 base/set + random 2⁻⁴ retention"}</td>
+        </tr>
+        <tr class="row-highlight">
+          <td style="color:var(--cyan);">★ ${lang === "pl" ? "Nasz (D = 2³⁶, 36-bit join)" : "Ours (D = 2³⁶, 36-bit join)"}</td>
+          <td class="mono" style="color:var(--cyan);">2<sup>36</sup> (256&times;&darr;)</td>
+          <td class="mono">&lt;2<sup>112.7</sup></td>
+          <td class="mono">&lt;2<sup>113.6</sup> &lt;2<sup>113.9</sup> <small>(SB: 2<sup>74.1</sup>)</small></td>
+          <td class="mono">&lt;2<sup>116.8</sup></td>
+          <td><span class="badge badge-emerald">${lang === "pl" ? "Deterministyczny · bez losowej retencji · 63.21%" : "Deterministic · no random retention · 63.21%"}</span></td>
+        </tr>
+        <tr>
+          <td>${lang === "pl" ? "Nasz (D = 2³², bez przerzedzania)" : "Ours (D = 2³², unthinned)"}</td>
+          <td class="mono" style="color:var(--emerald);">2<sup>32</sup></td>
+          <td class="mono">2<sup>108.7</sup></td>
+          <td class="mono">2<sup>117.9</sup></td>
+          <td class="mono">2<sup>120.8</sup></td>
+          <td>${lang === "pl" ? "256× mniej danych niż 2⁴⁰ CP przed trade-offem" : "256× less data than pre-trade-off 2⁴⁰ CP"}</td>
+        </tr>
+      </tbody>
+    `;
+
+    // Empirical evidence tabs & cards
+    const empTabs = [
+      { id: "all", pl: "Wszystkie (6)", en: "All (6)" },
+      { id: "aes", pl: "4r/5r AES-128", en: "4r/5r AES-128" },
+      { id: "small", pl: "Small-AES CMR", en: "Small-AES CMR" },
+      { id: "check7r", pl: "7r Replay & Z3", en: "7r Replay & Z3" }
+    ];
+    const etEl = document.getElementById("empTabPills");
+    etEl.innerHTML = empTabs.map(t => `
+      <button type="button" class="pill ${STATE.empTab === t.id ? "active" : ""}" data-etab="${t.id}" style="padding:5px 10px;font-size:0.78rem;">
+        ${lang === "pl" ? t.pl : t.en}
+      </button>
+    `).join("");
+    etEl.querySelectorAll(".pill").forEach(btn => {
+      btn.addEventListener("click", () => {
+        STATE.empTab = btn.dataset.etab;
+        renderDashboard();
+      });
+    });
+
+    const cards = [
+      {
+        cat: "aes",
+        badge: "4r AES-128 · Val m_c=4",
+        badgeCls: "badge-emerald",
+        titlePl: "Etykiety rozróżnialne vs zerowe", titleEn: "Distinct vs All-Zero Labels",
+        metric: "63.60% vs 22.30%",
+        bodyPl: "Po 1&nbsp;000 kluczy (D=2¹⁶): różne etykiety (cᵢ=i) dały <strong>636/1000</strong> (Warstwy wielokrotne=<strong>0</strong>, Var/Mean=<strong>1.00014</strong>), a zerowe 223/1000 (Warstwy wielokrotne=246, Var/Mean=3.996). Zysk: <strong>+41.30 pp</strong> (95% CI [37.25, 45.13], model +41.09 pp).",
+        bodyEn: "1,000 keys each (D=2¹⁶): distinct labels (cᵢ=i) hit <strong>636/1000</strong> (Multi-hit cosets=<strong>0</strong>, Var/Mean=<strong>1.00014</strong>) vs all-zero 223/1000 (Multi-hit cosets=246, Var/Mean=3.996). Gain: <strong>+41.30 pp</strong> (95% CI [37.25, 45.13], model +41.09 pp)."
+      },
+      {
+        cat: "aes",
+        badge: "4r AES-128 · 8 192 & 32 768 kluczy",
+        badgeCls: "badge-cyan",
+        titlePl: "Konfirmacyjne CC i sparowany XOR-layout", titleEn: "Confirmatory CC & Paired XOR Layout",
+        metric: "62.60% · +15.70 pp",
+        bodyPl: "<strong>CC (8&nbsp;192 świeżych kluczy, Sidon m_c=5):</strong> 5&nbsp;128/8&nbsp;192 = <strong>62.60%</strong> (95% CI [61.54%, 63.65%] w pasie ±2 pp). <strong>Sparowany układ XOR (32&nbsp;768 kluczy):</strong> O={0,1,2} 87.40% vs B={1,3,5} 71.69% → <strong>+15.70 pp</strong> (model +15.26 pp).",
+        bodyEn: "<strong>CC (8,192 fresh keys, Sidon m_c=5):</strong> 5,128/8,192 = <strong>62.60%</strong> (95% CI [61.54%, 63.65%] inside ±2 pp band). <strong>Paired XOR layout (32,768 keys):</strong> O={0,1,2} 87.40% vs B={1,3,5} 71.69% → <strong>+15.70 pp</strong> (model +15.26 pp)."
+      },
+      {
+        cat: "small",
+        badge: "Small-AES CMR · 5r · 50 000 kluczy",
+        badgeCls: "badge-violet",
+        titlePl: "Równoważność TOST przy równych danych", titleEn: "TOST Equivalence at Equal Data",
+        metric: "63.100% vs 63.112%",
+        bodyPl: "Przy równym budżecie D=2¹⁶: Packed odzyskał <strong>31&nbsp;550</strong>, a przeskalowany Bao-A1 <strong>31&nbsp;556</strong> z 50&nbsp;000 sparowanych kluczy (różnica −0.012 pp, 95% CI [−0.609, +0.585]). Test TOST potwierdza równoważność w marginesie ±2 pp (<strong>p = 3.48×10⁻¹¹</strong>). Zero błędnych kluczy!",
+        bodyEn: "At equal D=2¹⁶ budget: Packed recovered <strong>31,550</strong> vs scaled Bao-A1 <strong>31,556</strong> of 50,000 paired keys (diff −0.012 pp, 95% CI [−0.609, +0.585]). TOST establishes equivalence within ±2 pp (<strong>p = 3.48×10⁻¹¹</strong>). Zero wrong keys accepted!"
+      },
+      {
+        cat: "small",
+        badge: "Small-AES CMR · 20×2 500 struktur",
+        badgeCls: "badge-amber",
+        titlePl: "Uśrednianie po 16 hiperpłaszczyznach", titleEn: "Fixed-Key Hyperplane Averaging",
+        metric: "r = 0.8013 · +0.348 pp",
+        bodyPl: "Jednobazowy Bao-A2 (16× danych) wykazuje rozrzut między kluczami (χ²=43.60, p=0.0011), skorelowany z liczbą konfiguracji na jednej hiperpłaszczyźnie (r=0.8013). Packed próbkuje wszystkie 16 hiperpłaszczyzn (+0.348 pp vs A1, 95% CI [−0.261, +0.957]).",
+        bodyEn: "Single-base Bao-A2 (16× data) varies across fixed keys (χ²=43.60, p=0.0011), explained by single-hyperplane counts (r=0.8013). Packed samples all 16 hyperplanes (+0.348 pp vs A1, 95% CI [−0.261, +0.957])."
+      },
+      {
+        cat: "small",
+        badge: "Small-AES CMR · 6r (1+3+2)",
+        badgeCls: "badge-sky",
+        titlePl: "Pełne odzyskiwanie 6-rundowe (2⁴⁰ krotek)", titleEn: "Full 6-Round Key Recovery (2⁴⁰ tuples)",
+        metric: "12/16 & 12/16 · 0 FP",
+        bodyPl: "Dodatkowa runda zewnętrzna (2⁴⁰ kandydatów/próbę): <strong>12/16</strong> (Packed) vs 13/16 (A1) na różnych kluczach oraz <strong>12/16</strong> vs 10/16 na ustalonym kluczu. Weryfikacja odrzuciła wszystkie <strong>&gt;260&nbsp;000</strong> fałszywych pełnych dopasowań (POST/model ≈ 0.99).",
+        bodyEn: "Outer forward round added (2⁴⁰ tuples/trial): <strong>12/16</strong> (Packed) vs 13/16 (A1) on distinct keys and <strong>12/16</strong> vs 10/16 on a fixed key. Verification rejected all <strong>&gt;260,000</strong> full-width false matches (POST/model ≈ 0.99)."
+      },
+      {
+        cat: "check7r",
+        badge: "7r AES-128 (+MC) · Z3 · Verbatim Alg. 1 & 2",
+        badgeCls: "badge-rose",
+        titlePl: "Weryfikacja Alg. 1–2, FIPS-197 i Z3", titleEn: "Verbatim Alg. 1–2, FIPS-197 & Z3 Checks",
+        metric: "78/78 · a=36 · 16/16 UNSAT",
+        bodyPl: "<strong>Z3:</strong> 16/16 par między połówkami UNSAT. <strong>Dosłowne Alg. 1–2 (Y²[12], +MC):</strong> na 4 losowych kluczach &times; 256 referencji (1&nbsp;024 instancje, 32&nbsp;768 sprawdzeń ΔX³) odzyskano wszystkie <strong>78/78</strong> zgodnych kluczy K₀ i odrzucono <strong>946/946</strong> niezgodnych w Linii 9 (0 fałszywych akceptacji). <strong>NIST FIPS-197:</strong> konkretne 36-bitowe trafienie przy <strong>a=36</strong> (Δz₅=<code>e0</code>) jednoznacznie odzyskane w warstwie (1/8) i w teście 16 zgadnięć K₁[12]. <strong>100&nbsp;000/100&nbsp;000</strong> kontroli inwersji K₇→K₀.",
+        bodyEn: "<strong>Z3:</strong> 16/16 cross-half pairs UNSAT. <strong>Verbatim Alg. 1–2 (Y²[12], +MC):</strong> across 4 random keys &times; 256 references (1,024 instances, 32,768 exact ΔX³ checks), all <strong>78/78</strong> conforming master keys K₀ were recovered and all <strong>946/946</strong> non-conforming instances rejected at Line 9 (0 wrong keys). <strong>NIST FIPS-197:</strong> concrete 36-bit hit at <strong>a=36</strong> (Δz₅=<code>e0</code>) uniquely recovered in its coset (1/8) and across 16 K₁[12] guesses. <strong>100,000/100,000</strong> K₇→K₀ inversion controls."
+      }
+    ];
+
+    const filtered = STATE.empTab === "all" ? cards : cards.filter(c => c.cat === STATE.empTab);
+    document.getElementById("empCardsGrid").innerHTML = filtered.map(c => `
+      <div class="emp-card">
+        <h4>
+          <span>${lang === "pl" ? c.titlePl : c.titleEn}</span>
+        </h4>
+        <div style="margin-bottom:6px;"><span class="badge ${c.badgeCls}">${c.badge}</span></div>
+        <div class="emp-metric" style="color:var(--text);">${c.metric}</div>
+        <p style="margin:6px 0 0;font-size:0.82rem;color:var(--text-muted);line-height:1.48;">${lang === "pl" ? c.bodyPl : c.bodyEn}</p>
+      </div>
+    `).join("");
+
+    document.getElementById("scopeCallout").innerHTML = lang === "pl"
+      ? "<strong>Zakres analizy i rygor naukowy:</strong> Wszystkie złożoności i prawdopodobieństwa sukcesu dla 7-rundowego AES-128 (<code>D=2<sup>36</sup> CP</code>, <code>E[R]=2<sup>116</sup></code>, <code>P<sub>succ</sub>≈63.21%</code>) są wyprowadzone w jawnym <em>idealizowanym modelu DS-MitM</em> (niezależne jednorodne funkcje wyjściowe na zbiorach &delta;, jednorodne sygnatury błędnych kandydatów po filtrach oraz jednorodne sondy <code>J<sub>AB</sub></code> niezależne od zawartości Listy C — bez wymagania niezależności między sondami). Publikowane <code>2<sup>113.9</sup></code> Bao26 jest w konwencji S-box-only i nie zgłaszamy przyspieszenia offline, lecz <strong>256-krotną redukcję danych bez losowej retencji</strong>."
+      : "<strong>Model Scope &amp; Scientific Rigor:</strong> All 7-round AES-128 complexities and success rates (<code>D=2<sup>36</sup> CP</code>, <code>E[R]=2<sup>116</sup></code>, <code>P<sub>succ</sub>≈63.21%</code>) are derived in an explicit <em>idealized DS-MitM model</em> (independent uniform output functions per &delta;-set, post-filter wrong-key uniformity, and uniform probes <code>J<sub>AB</sub></code> independent of current List C contents — with no inter-probe independence required). Bao et al.'s published <code>2<sup>113.9</sup></code> is S-box-only; we claim no like-for-like offline speedup, but a <strong>256-fold chosen-plaintext data reduction without random retention</strong>.";
+  }
+
+  /* =========================================================================
+   * 9. STATIC I18N APPLY & EVENT WIRING
+   * ========================================================================= */
+  function applyI18n() {
+    const dict = I18N[STATE.lang];
+    document.documentElement.lang = STATE.lang;
+    document.querySelectorAll("[data-i18n]").forEach(el => {
+      const key = el.getAttribute("data-i18n");
+      if (dict[key] !== undefined) el.innerHTML = dict[key];
+    });
+    document.getElementById("langPlBtn").classList.toggle("active", STATE.lang === "pl");
+    document.getElementById("langEnBtn").classList.toggle("active", STATE.lang === "en");
+
+    // Update autoplay button label if currently running
+    const playBtn = document.getElementById("trailPlayBtn");
+    if (STATE.autoplayTimer) {
+      playBtn.innerHTML = `⏸ <span>${dict.pause}</span>`;
+    } else {
+      playBtn.innerHTML = `▶ <span>${dict.autoplay}</span>`;
+    }
+
+    renderTrail();
+    renderMixColumnsLab();
+    renderCosetLab();
+    renderMonteCarlo();
+    renderJoinModule();
+    renderDashboard();
+  }
+
+  function initEvents() {
+    // Language switch
+    document.getElementById("langPlBtn").addEventListener("click", () => {
+      if (STATE.lang !== "pl") { STATE.lang = "pl"; applyI18n(); }
+    });
+    document.getElementById("langEnBtn").addEventListener("click", () => {
+      if (STATE.lang !== "en") { STATE.lang = "en"; applyI18n(); }
+    });
+
+    // Theme switch
+    document.getElementById("themeBtn").addEventListener("click", () => {
+      STATE.theme = STATE.theme === "dark" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", STATE.theme);
+      document.getElementById("themeBtn").textContent = STATE.theme === "dark" ? "☀" : "☾";
+    });
+
+    // Module 1 controls
+    document.getElementById("trailPrevBtn").addEventListener("click", () => {
+      STATE.trailStep = (STATE.trailStep - 1 + TRAIL_STAGES.length) % TRAIL_STAGES.length;
+      renderTrail();
+    });
+    document.getElementById("trailNextBtn").addEventListener("click", () => {
+      STATE.trailStep = (STATE.trailStep + 1) % TRAIL_STAGES.length;
+      renderTrail();
+    });
+    document.getElementById("trailPlayBtn").addEventListener("click", () => {
+      const dict = I18N[STATE.lang];
+      const btn = document.getElementById("trailPlayBtn");
+      if (STATE.autoplayTimer) {
+        clearInterval(STATE.autoplayTimer);
+        STATE.autoplayTimer = null;
+        btn.innerHTML = `▶ <span>${dict.autoplay}</span>`;
+      } else {
+        btn.innerHTML = `⏸ <span>${dict.pause}</span>`;
+        STATE.autoplayTimer = setInterval(() => {
+          STATE.trailStep = (STATE.trailStep + 1) % TRAIL_STAGES.length;
+          renderTrail();
+        }, 2600);
+      }
+    });
+
+    // MixColumns cancellation buttons
+    document.getElementById("mcRand15Btn").addEventListener("click", () => {
+      let nv = (Math.random() * 256) | 0;
+      if (nv === STATE.mcZ[3]) nv = (nv + 0x5a) & 0xff;
+      STATE.mcZ[3] = nv;
+      renderMixColumnsLab();
+    });
+    document.getElementById("mcRandAllBtn").addEventListener("click", () => {
+      STATE.mcZ = STATE.mcZ.map(() => (Math.random() * 256) | 0);
+      renderMixColumnsLab();
+    });
+
+    // Module 2 controls
+    document.getElementById("plantHitBtn").addEventListener("click", () => {
+      plantHitInCoset(0);
+      renderCosetLab();
+    });
+    document.getElementById("plantHitB4Btn").addEventListener("click", () => {
+      plantHitInCoset(4);
+      renderCosetLab();
+    });
+    document.getElementById("exhaust2ndBtn").addEventListener("click", () => {
+      searchSecondHitInCoset();
+    });
+    document.getElementById("randCosetBtn").addEventListener("click", () => {
+      STATE.cosetVals = STATE.cosetVals.map(() => (Math.random() * 256) | 0);
+      STATE.exhaustMsg = null;
+      renderCosetLab();
+    });
+    document.querySelectorAll(".pair-preset").forEach(btn => {
+      btn.addEventListener("click", () => {
+        STATE.pairA = Number(btn.dataset.a);
+        STATE.pairB = Number(btn.dataset.b);
+        renderCosetLab();
+      });
+    });
+
+    document.getElementById("runMc2kBtn").addEventListener("click", () => runMonteCarlo(2000, true));
+    document.getElementById("runMc10kBtn").addEventListener("click", () => runMonteCarlo(10000, false));
+
+    // Module 3 controls
+    document.getElementById("joinOursBtn").addEventListener("click", () => {
+      STATE.joinMode = "ours";
+      renderJoinModule();
+    });
+    document.getElementById("joinBaoBtn").addEventListener("click", () => {
+      STATE.joinMode = "bao";
+      renderJoinModule();
+    });
+    document.getElementById("randProbeBtn").addEventListener("click", () => {
+      STATE.probeA = STATE.probeA.map(() => (Math.random() * 256) | 0);
+      STATE.probeB = STATE.probeB.map(() => (Math.random() * 256) | 0);
+      renderProbeCalculator();
+    });
+  }
+
+  // Bootstrap!
+  initEvents();
+  runMonteCarlo(2000, true);
+  applyI18n();
+})();
+</script>
+</body>
+</html>

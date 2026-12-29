@@ -1,0 +1,168 @@
+====================================================================================================
+EXPERIMENT 19-CMR (PRE-REGISTERED 50k — DUAL-GPU CUDA): EXACT CMR SMALL-AES SR(5, 4, 4, 4)
+  N_KEYS = 50000 | RUN_SEED = 0x000c351900050000 | PRE-REGISTERED MARGIN = +/-2.00 pp | GPUS = 2
+  Cipher spec: GF(2^4)/(X^4+X+1), CMR S-box 6B542E7A9DFC3108 (0 fixed pts), cyclic RotWord, last_mc=True
+  GPU 0: NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition (SM 12.0, 188 SMs, 95.0 GiB VRAM)
+  GPU 1: NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition (SM 12.0, 188 SMs, 95.0 GiB VRAM)
+  Per-run CSV log: cmr-series/exp19_cmr_5r_50k_perkey.csv
+====================================================================================================
+[Self-Check] Exact SR(5,4,4,4) K_5 -> K_0 inverse key schedule: 2000 / 2000 PASS!
+[Offline] Packed   (mc=4, c=0,1,2,3): 1048111 entries (8.50 MiB packed / 19.99 MiB RAM) built in 0.05 s
+[Offline] Bao-A1   (mc=3, c=0,0,0)  : 16765536 entries (143.90 MiB packed / 255.87 MiB RAM) built in 0.49 s
+[Offline] Bao-A2   (mc=4, c=0,0,0,0): 1049708 entries (8.51 MiB packed / 20.01 MiB RAM) built in 0.07 s
+
+[Checkpoint]   1000 / 50000 keys done | elapsed =    10.3 s | rate =   97.53 keys/s | ETA =   8.37 min
+[Checkpoint]   2000 / 50000 keys done | elapsed =    20.5 s | rate =   97.59 keys/s | ETA =   8.20 min
+[Checkpoint]   3000 / 50000 keys done | elapsed =    30.7 s | rate =   97.71 keys/s | ETA =   8.02 min
+[Checkpoint]   4000 / 50000 keys done | elapsed =    41.1 s | rate =   97.44 keys/s | ETA =   7.87 min
+[Checkpoint]   5000 / 50000 keys done | elapsed =    51.4 s | rate =   97.34 keys/s | ETA =   7.70 min
+[Checkpoint]   6000 / 50000 keys done | elapsed =    61.7 s | rate =   97.19 keys/s | ETA =   7.55 min
+[Checkpoint]   7000 / 50000 keys done | elapsed =    72.1 s | rate =   97.04 keys/s | ETA =   7.39 min
+[Checkpoint]   8000 / 50000 keys done | elapsed =    82.6 s | rate =   96.89 keys/s | ETA =   7.22 min
+[Checkpoint]   9000 / 50000 keys done | elapsed =    93.0 s | rate =   96.77 keys/s | ETA =   7.06 min
+[Checkpoint]  10000 / 50000 keys done | elapsed =   103.3 s | rate =   96.77 keys/s | ETA =   6.89 min
+[Checkpoint]  11000 / 50000 keys done | elapsed =   113.7 s | rate =   96.76 keys/s | ETA =   6.72 min
+[Checkpoint]  12000 / 50000 keys done | elapsed =   124.0 s | rate =   96.77 keys/s | ETA =   6.54 min
+[Checkpoint]  13000 / 50000 keys done | elapsed =   134.3 s | rate =   96.80 keys/s | ETA =   6.37 min
+[Checkpoint]  14000 / 50000 keys done | elapsed =   144.7 s | rate =   96.74 keys/s | ETA =   6.20 min
+[Checkpoint]  15000 / 50000 keys done | elapsed =   155.1 s | rate =   96.73 keys/s | ETA =   6.03 min
+[Checkpoint]  16000 / 50000 keys done | elapsed =   165.5 s | rate =   96.70 keys/s | ETA =   5.86 min
+[Checkpoint]  17000 / 50000 keys done | elapsed =   175.7 s | rate =   96.73 keys/s | ETA =   5.69 min
+[Checkpoint]  18000 / 50000 keys done | elapsed =   186.0 s | rate =   96.75 keys/s | ETA =   5.51 min
+[Checkpoint]  19000 / 50000 keys done | elapsed =   196.4 s | rate =   96.73 keys/s | ETA =   5.34 min
+[Checkpoint]  20000 / 50000 keys done | elapsed =   206.8 s | rate =   96.70 keys/s | ETA =   5.17 min
+[Checkpoint]  21000 / 50000 keys done | elapsed =   217.2 s | rate =   96.71 keys/s | ETA =   5.00 min
+[Checkpoint]  22000 / 50000 keys done | elapsed =   227.7 s | rate =   96.61 keys/s | ETA =   4.83 min
+[Checkpoint]  23000 / 50000 keys done | elapsed =   238.0 s | rate =   96.63 keys/s | ETA =   4.66 min
+[Checkpoint]  24000 / 50000 keys done | elapsed =   248.3 s | rate =   96.66 keys/s | ETA =   4.48 min
+[Checkpoint]  25000 / 50000 keys done | elapsed =   258.8 s | rate =   96.61 keys/s | ETA =   4.31 min
+[Checkpoint]  26000 / 50000 keys done | elapsed =   269.4 s | rate =   96.52 keys/s | ETA =   4.14 min
+[Checkpoint]  27000 / 50000 keys done | elapsed =   279.8 s | rate =   96.50 keys/s | ETA =   3.97 min
+[Checkpoint]  28000 / 50000 keys done | elapsed =   290.3 s | rate =   96.45 keys/s | ETA =   3.80 min
+[Checkpoint]  29000 / 50000 keys done | elapsed =   300.7 s | rate =   96.44 keys/s | ETA =   3.63 min
+[Checkpoint]  30000 / 50000 keys done | elapsed =   311.1 s | rate =   96.43 keys/s | ETA =   3.46 min
+[Checkpoint]  31000 / 50000 keys done | elapsed =   321.4 s | rate =   96.45 keys/s | ETA =   3.28 min
+[Checkpoint]  32000 / 50000 keys done | elapsed =   331.8 s | rate =   96.45 keys/s | ETA =   3.11 min
+[Checkpoint]  33000 / 50000 keys done | elapsed =   342.1 s | rate =   96.47 keys/s | ETA =   2.94 min
+[Checkpoint]  34000 / 50000 keys done | elapsed =   352.5 s | rate =   96.46 keys/s | ETA =   2.76 min
+[Checkpoint]  35000 / 50000 keys done | elapsed =   362.8 s | rate =   96.47 keys/s | ETA =   2.59 min
+[Checkpoint]  36000 / 50000 keys done | elapsed =   373.1 s | rate =   96.49 keys/s | ETA =   2.42 min
+[Checkpoint]  37000 / 50000 keys done | elapsed =   383.5 s | rate =   96.48 keys/s | ETA =   2.25 min
+[Checkpoint]  38000 / 50000 keys done | elapsed =   393.8 s | rate =   96.49 keys/s | ETA =   2.07 min
+[Checkpoint]  39000 / 50000 keys done | elapsed =   404.2 s | rate =   96.48 keys/s | ETA =   1.90 min
+[Checkpoint]  40000 / 50000 keys done | elapsed =   414.7 s | rate =   96.45 keys/s | ETA =   1.73 min
+[Checkpoint]  41000 / 50000 keys done | elapsed =   425.2 s | rate =   96.42 keys/s | ETA =   1.56 min
+[Checkpoint]  42000 / 50000 keys done | elapsed =   435.6 s | rate =   96.43 keys/s | ETA =   1.38 min
+[Checkpoint]  43000 / 50000 keys done | elapsed =   445.7 s | rate =   96.47 keys/s | ETA =   1.21 min
+[Checkpoint]  44000 / 50000 keys done | elapsed =   456.1 s | rate =   96.48 keys/s | ETA =   1.04 min
+[Checkpoint]  45000 / 50000 keys done | elapsed =   466.2 s | rate =   96.52 keys/s | ETA =   0.86 min
+[Checkpoint]  46000 / 50000 keys done | elapsed =   476.3 s | rate =   96.58 keys/s | ETA =   0.69 min
+[Checkpoint]  47000 / 50000 keys done | elapsed =   486.6 s | rate =   96.59 keys/s | ETA =   0.52 min
+[Checkpoint]  48000 / 50000 keys done | elapsed =   497.0 s | rate =   96.58 keys/s | ETA =   0.35 min
+[Checkpoint]  49000 / 50000 keys done | elapsed =   507.1 s | rate =   96.63 keys/s | ETA =   0.17 min
+[Checkpoint]  50000 / 50000 keys done | elapsed =   517.5 s | rate =   96.62 keys/s | ETA =   0.00 min
+
+====================================================================================================
+COMPLETED 50000 PAIRED KEYS IN 517.49 s (8.62 min | 96.62 keys/s across 2 GPUs + 48 CPU threads)
+====================================================================================================
+
+====================================================================================================
+[A1] EQUAL DATA (D=2^16 CP, identical ciphertexts): Packed(mc=4, H=2^20) vs Scaled-Bao-A1(mc=3, H=2^24) (N = 50000 paired random 64-bit keys)
+====================================================================================================
+  [Funnel] Packed    : raw=31550/50000 (mean hits=1.0013) | rec=31550/50000 (col_bkt=16257) | key_ok=31550/50000 (63.100%, Wilson95 [62.676%, 63.522%]) | wrong=0
+                       vs random-model 63.212%: z = -0.52 (two-sided p = 0.6033)
+  [Funnel] Scaled-Bao: raw=31556/50000 (mean hits=0.9934) | rec=31556/50000 (col_bkt=23298) | key_ok=31556/50000 (63.112%, Wilson95 [62.688%, 63.534%]) | wrong=0
+                       vs random-model 63.212%: z = -0.46 (two-sided p = 0.6427)
+  [Paired 2x2] both_ok=19938 | only_packed=11612 | only_bao=11618 | both_fail=6832 | discordant=46.460%
+  [Paired Diff] p_Packed - p_Bao = -0.012 pp (SE = 0.305 pp)
+                90% CI [-0.513, +0.489] pp | 95% CI [-0.609, +0.585] pp
+  [Pre-Registered Equivalence (margin +/-2.00 pp)]
+                TOST (alpha=0.05, 90% CI): PASS (TOST p = 3.475e-11)
+                Strict 95% CI inside band: PASS | McNemar two-sided z = -0.039 (p = 0.9686)
+  [Work & Cost per Recovered Key (incl. ALL failed trials!)]
+    Packed    : Offline H = 1048111 entries (8.50 MiB packed / 19.99 MiB RAM, build 0.05 s)
+                Online/key    : 2.0552e+08 SB | 5.3687e+08 S1 | 1.6777e+07 H-prb (8.3852e+06 stp) | 3.2145e+06 KR | 0.0040 gpu-s/key
+                Online/SUCCESS: 3.2571e+08 SB | 8.5083e+08 S1 | 2.6588e+07 H-prb (1.3289e+07 stp) | 5.0943e+06 KR | 0.0063 gpu-s/ok
+    Scaled-Bao: Offline H = 16765536 entries (143.90 MiB packed / 255.87 MiB RAM, build 0.49 s)
+                Online/key    : 2.2229e+08 SB | 3.3554e+07 S1 | 1.6777e+07 H-prb (1.6769e+07 stp) | 3.1882e+06 KR | 0.0026 gpu-s/key
+                Online/SUCCESS: 3.5222e+08 SB | 5.3166e+07 S1 | 2.6583e+07 H-prb (2.6571e+07 stp) | 5.0517e+06 KR | 0.0042 gpu-s/ok
+
+====================================================================================================
+[A2] DATA SAVINGS (equal mc=4, H=2^20): Packed(D=2^16 CP) vs Scaled-Bao-A2(D=2^20 CP) (N = 50000 paired random 64-bit keys)
+====================================================================================================
+  [Funnel] Packed    : raw=31550/50000 (mean hits=1.0013) | rec=31550/50000 (col_bkt=16257) | key_ok=31550/50000 (63.100%, Wilson95 [62.676%, 63.522%]) | wrong=0
+                       vs random-model 63.212%: z = -0.52 (two-sided p = 0.6033)
+  [Funnel] Scaled-Bao: raw=31495/50000 (mean hits=0.9974) | rec=31495/50000 (col_bkt=16187) | key_ok=31495/50000 (62.990%, Wilson95 [62.566%, 63.412%]) | wrong=0
+                       vs random-model 63.212%: z = -1.03 (two-sided p = 0.3032)
+  [Paired 2x2] both_ok=19946 | only_packed=11604 | only_bao=11549 | both_fail=6901 | discordant=46.306%
+  [Paired Diff] p_Packed - p_Bao = +0.110 pp (SE = 0.304 pp)
+                90% CI [-0.391, +0.611] pp | 95% CI [-0.486, +0.706] pp
+  [Pre-Registered Equivalence (margin +/-2.00 pp)]
+                TOST (alpha=0.05, 90% CI): PASS (TOST p = 2.64e-10)
+                Strict 95% CI inside band: PASS | McNemar two-sided z = +0.361 (p = 0.7178)
+  [Work & Cost per Recovered Key (incl. ALL failed trials!)]
+    Packed    : Offline H = 1048111 entries (8.50 MiB packed / 19.99 MiB RAM, build 0.05 s)
+                Online/key    : 2.0552e+08 SB | 5.3687e+08 S1 | 1.6777e+07 H-prb (8.3852e+06 stp) | 3.2145e+06 KR | 0.0040 gpu-s/key
+                Online/SUCCESS: 3.2571e+08 SB | 8.5083e+08 S1 | 2.6588e+07 H-prb (1.3289e+07 stp) | 5.0943e+06 KR | 0.0063 gpu-s/ok
+    Scaled-Bao: Offline H = 1049708 entries (8.51 MiB packed / 20.01 MiB RAM, build 0.07 s)
+                Online/key    : 2.6843e+08 SB | 5.3687e+08 S1 | 1.6777e+07 H-prb (8.3979e+06 stp) | 3.2034e+06 KR | 0.0063 gpu-s/key
+                Online/SUCCESS: 4.2615e+08 SB | 8.5231e+08 S1 | 2.6635e+07 H-prb (1.3332e+07 stp) | 5.0856e+06 KR | 0.0099 gpu-s/ok
+
+----------------------------------------------------------------------------------------------------
+[FP AUDIT] Packed (mc=4, c=0,1,2,3, D=2^16, 16 translates) (mc=4, |H|=1048111, ALL 50000 keys incl. zeros, B=2000 key-cluster bootstrap)
+----------------------------------------------------------------------------------------------------
+  b=36b (M=13) | POST:   12790664 / 8.7922e+17 pairs (exp 12794303.83, rel=0.9997, boot95 [0.9992, 1.0003], z=0/50000)
+               | PRE :     799040 / 5.4951e+16 pairs (exp  799645.18, rel=0.9992, boot95 [0.9971, 1.0014], z=0/50000)
+               | POST/PRE pooled ratio = 1.0005 (key-boot 95% CI [0.9982, 1.0026], valid=2000/2000)
+  b=40b (M=14) | POST:     800185 / 8.7922e+17 pairs (exp  799643.99, rel=1.0007, boot95 [0.9985, 1.0028], z=0/50000)
+               | PRE :      50077 / 5.4951e+16 pairs (exp   49977.82, rel=1.0020, boot95 [0.9933, 1.0108], z=18266/50000)
+               | POST/PRE pooled ratio = 0.9987 (key-boot 95% CI [0.9893, 1.0079], valid=2000/2000)
+  b=44b (M=15) | POST:      50030 / 8.7922e+17 pairs (exp   49977.75, rel=1.0010, boot95 [0.9924, 1.0099], z=18369/50000)
+               | PRE :       3222 / 5.4951e+16 pairs (exp    3123.61, rel=1.0315, boot95 [0.9950, 1.0680], z=46866/50000)
+               | POST/PRE pooled ratio = 0.9705 (key-boot 95% CI [0.9367, 1.0078], valid=2000/2000)
+  b=48b (M=16) | POST:       3082 / 8.7922e+17 pairs (exp    3123.61, rel=0.9867, boot95 [0.9508, 1.0219], z=47035/50000)
+               | PRE :        224 / 5.4951e+16 pairs (exp     195.23, rel=1.1474, boot95 [0.9886, 1.3011], z=49776/50000)
+               | POST/PRE pooled ratio = 0.8599 (key-boot 95% CI [0.7554, 0.9984], valid=2000/2000)
+
+----------------------------------------------------------------------------------------------------
+[FP AUDIT] Scaled-Bao A1 (mc=3, c=0,0,0, D=2^16, 1 translate) (mc=3, |H|=16765536, ALL 50000 keys incl. zeros, B=2000 key-cluster bootstrap)
+----------------------------------------------------------------------------------------------------
+  b=36b (M=12) | POST:  204639026 / 1.4064e+19 pairs (exp 204653148.08, rel=0.9999, boot95 [0.9998, 1.0001], z=0/50000)
+               | PRE :    3199933 / 2.1975e+17 pairs (exp 3197772.03, rel=1.0007, boot95 [0.9996, 1.0018], z=0/50000)
+               | POST/PRE pooled ratio = 0.9993 (key-boot 95% CI [0.9982, 1.0004], valid=2000/2000)
+  b=40b (M=13) | POST:   12791989 / 1.4064e+19 pairs (exp 12790821.75, rel=1.0001, boot95 [0.9995, 1.0007], z=0/50000)
+               | PRE :     199650 / 2.1975e+17 pairs (exp  199860.75, rel=0.9989, boot95 [0.9947, 1.0033], z=963/50000)
+               | POST/PRE pooled ratio = 1.0011 (key-boot 95% CI [0.9969, 1.0055], valid=2000/2000)
+  b=44b (M=14) | POST:     800611 / 1.4064e+19 pairs (exp  799426.36, rel=1.0015, boot95 [0.9994, 1.0037], z=0/50000)
+               | PRE :      12559 / 2.1975e+17 pairs (exp   12491.30, rel=1.0054, boot95 [0.9895, 1.0242], z=38912/50000)
+               | POST/PRE pooled ratio = 0.9961 (key-boot 95% CI [0.9778, 1.0125], valid=2000/2000)
+  b=48b (M=15) | POST:      50232 / 1.4064e+19 pairs (exp   49964.15, rel=1.0054, boot95 [0.9969, 1.0141], z=18350/50000)
+               | PRE :        806 / 2.1975e+17 pairs (exp     780.71, rel=1.0324, boot95 [0.9607, 1.1054], z=49199/50000)
+               | POST/PRE pooled ratio = 0.9738 (key-boot 95% CI [0.9090, 1.0471], valid=2000/2000)
+  b=52b (M=16) | POST:       3023 / 1.4064e+19 pairs (exp    3122.76, rel=0.9681, boot95 [0.9344, 1.0013], z=47072/50000)
+               | PRE :         45 / 2.1975e+17 pairs (exp      48.79, rel=0.9222, boot95 [0.6763, 1.2092], z=49955/50000)
+               | POST/PRE pooled ratio = 1.0497 (key-boot 95% CI [0.8042, 1.4551], valid=2000/2000)
+
+----------------------------------------------------------------------------------------------------
+[FP AUDIT] Scaled-Bao A2 (mc=4, c=0,0,0,0, D=2^20, 1 translate) (mc=4, |H|=1049708, ALL 50000 keys incl. zeros, B=2000 key-cluster bootstrap)
+----------------------------------------------------------------------------------------------------
+  b=36b (M=13) | POST:   12814978 / 8.8055e+17 pairs (exp 12813747.54, rel=1.0001, boot95 [0.9996, 1.0006], z=0/50000)
+               | PRE :     800864 / 5.5035e+16 pairs (exp  800863.60, rel=1.0000, boot95 [0.9978, 1.0022], z=0/50000)
+               | POST/PRE pooled ratio = 1.0001 (key-boot 95% CI [0.9979, 1.0023], valid=2000/2000)
+  b=40b (M=14) | POST:     802598 / 8.8055e+17 pairs (exp  800859.22, rel=1.0022, boot95 [1.0000, 1.0043], z=0/50000)
+               | PRE :      50062 / 5.5035e+16 pairs (exp   50053.98, rel=1.0002, boot95 [0.9916, 1.0089], z=18397/50000)
+               | POST/PRE pooled ratio = 1.0020 (key-boot 95% CI [0.9932, 1.0111], valid=2000/2000)
+  b=44b (M=15) | POST:      49947 / 8.8055e+17 pairs (exp   50053.70, rel=0.9979, boot95 [0.9888, 1.0065], z=18461/50000)
+               | PRE :       3040 / 5.5035e+16 pairs (exp    3128.37, rel=0.9718, boot95 [0.9382, 1.0066], z=47066/50000)
+               | POST/PRE pooled ratio = 1.0269 (key-boot 95% CI [0.9908, 1.0637], valid=2000/2000)
+  b=48b (M=16) | POST:       3135 / 8.8055e+17 pairs (exp    3128.36, rel=1.0021, boot95 [0.9670, 1.0373], z=46978/50000)
+               | PRE :        197 / 5.5035e+16 pairs (exp     195.52, rel=1.0076, boot95 [0.8592, 1.1456], z=49805/50000)
+               | POST/PRE pooled ratio = 0.9946 (key-boot 95% CI [0.8671, 1.1667], valid=2000/2000)
+
+----------------------------------------------------------------------------------------------------
+[CROSS-METHOD POST FP] Packed (16 translates / 2^12 dsets) vs Bao-A2 (1 translate / 2^16 dsets)
+----------------------------------------------------------------------------------------------------
+  b=36b (M=13) | r_post(Packed)/r_post(Bao-A2) = 0.9996 (paired key-boot 95% CI [0.9989, 1.0004])
+  b=40b (M=14) | r_post(Packed)/r_post(Bao-A2) = 0.9985 (paired key-boot 95% CI [0.9955, 1.0015])
+  b=44b (M=15) | r_post(Packed)/r_post(Bao-A2) = 1.0032 (paired key-boot 95% CI [0.9906, 1.0161])
+  b=48b (M=16) | r_post(Packed)/r_post(Bao-A2) = 0.9846 (paired key-boot 95% CI [0.9371, 1.0356])
