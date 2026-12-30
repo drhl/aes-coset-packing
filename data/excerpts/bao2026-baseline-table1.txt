@@ -33,7 +33,9 @@ Primary Practical-Data Baseline [BGLW26a]:
    - Data    = 2^44 CP (2^45 data-collection MAs)
    - Online  = 2^112.7 Enc, 2^117 MAs
    - Offline = 2^113.9 Enc, 2^117 MAs
-   - Memory  = 2^116.8 state equivalents (2^116 entries * 27/16 = 2^116.755 states)
+   - Memory  = 2^116.8 state equivalents
+               [derived from Sec. 5.2 scaled by 2^-4: 2^116 * (27/16) = 2^116.755 states]
+   - Practical-data threshold (Sec. 1, p. 3, immediately below Table 1): D <= 2^48 CP (OCB3 limit)
 
 ---------------------------------------------------------------------
 Orthogonal High-Data Reference [BGLW26b] (for Section 2.2 / Related Work):
