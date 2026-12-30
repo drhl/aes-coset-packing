@@ -4,11 +4,16 @@ SUBMISSION PACKAGE & PORTAL METADATA
 Target: https://ieee.atyponrex.com/journal/tifs-ieee (IEEE Author Portal)
 ===============================================================================
 
-FILES TO UPLOAD:
-  1. Main Manuscript PDF      : tifs_main.pdf  (double-column IEEEtran, <= 13 pp.)
-  2. Supplementary Material   : tifs_supplementary.pdf (uploaded as "Multimedia /
-                                Supplementary Material" PDF for review & Xplore)
-  3. LaTeX Source Archive     : ieee_tifs_source.zip (tifs_main.tex,
+FILES TO UPLOAD (from e:\AES\research_v2\submissions\ieee_tifs\):
+  1. Manuscript Checker (.tex): tifs_main_single.tex  (100% self-contained
+                                single-file LaTeX with embedded .bbl; compiles
+                                cleanly in an empty directory -> <= 13 pp.)
+     [Alternative PDF upload] : tifs_main.pdf         (double-column IEEEtran)
+  2. Supplementary Material   : tifs_supplementary.pdf (uploaded under
+                                "Supplementary Material for Review")
+  3. Cover Letter             : cover_letter_tifs.pdf (1-page letter in Times +
+                                newtxmath; uploaded under "Cover letter / Comments")
+  4. Modular LaTeX Archive    : ieee_tifs_source.zip  (tifs_main.tex,
                                 tifs_supplementary.tex, references.bib)
 
 TITLE:
@@ -17,31 +22,49 @@ Coset Packing for Seven-Round AES-128: A 256-Fold Data Reduction in the Idealize
 AUTHORS:
   1. Michał Glet       | Military University of Technology, Warsaw, Poland
                        | michal.glet@wat.edu.pl (Corresponding Author)
+                       | ORCID: 0000-0002-0618-9655
   2. Kamil Kaczyński   | Military University of Technology, Warsaw, Poland
                        | kamil.kaczynski@wat.edu.pl
+                       | ORCID: 0000-0002-8540-5538
   3. Ricardo Pontaza   | Technology Innovation Institute (TII), Abu Dhabi, UAE
-                       | ricardo.pontaza@tii.ae | ORCID: 0000-0002-5858-8180
+                       | ricardo.pontaza@tii.ae
+                       | ORCID: 0000-0002-5858-8180
 
 INDEX TERMS / KEYWORDS:
 Advanced Encryption Standard (AES), coset packing, cryptanalysis, Demirci-Selcuk meet-in-the-middle, Sidon sets, Small-AES
 
-RECOMMENDED EDICS (verify exact code in the TIFS Author Portal dropdown):
-  Primary: Cryptography / Cryptographic Primitives and Cryptanalysis (Symmetric-Key)
-  Secondary: Information Security / Security Analysis and Verification
+RECOMMENDED EDICS & SUBJECT CATEGORY (IEEE Publishing Portal):
+  EDICS Primary    : IF-APP Applications and other topics in forensics and security
+  Subject Category : Applied Cryptography
 
-ABSTRACT (paste into IEEE Author Portal):
-Demirci-Selcuk meet-in-the-middle (DS-MitM) attacks remain the strongest single-key cryptanalysis against round-reduced AES, and recent constraint-based constructions have pushed seven-round AES-128 into the practical-data regime (D <= 2^48 chosen plaintexts). In standard partial-delta-set attacks, each full 256-text delta-set extracted from a queried plaintext structure is tested from a single designated reference text. We show that testing all 256 reference-anchored partial delta-sets per full set—paired with Sidon difference targets and a deterministic 4-bit constraint on the first unconstrained suffix difference—forces all eight reference events inside each coset of F_2^3 to be pairwise mutually exclusive. Applied to the state-of-the-art practical-data (D <= 2^48) seven-round AES-128 trail (retaining the final MixColumns), this technique yields a 256-fold reduction in chosen-plaintext complexity at both published operating points in the idealized DS-MitM model while leaving online/offline time and memory unchanged: from 2^44 to 2^36 chosen plaintexts at below 2^{112.7} online encryption equivalents (Enc), S-box offline work 2^{74.1} Enc, complete conservative offline arithmetic below 2^{113.9} Enc, expected memory below 2^{116.8} state equivalents, 2^{116} accesses to the main precomputed table, and model success probability 1 - (1 - 2^{-33})^{2^{33}} ≈ 1 - e^{-1} via an early three-branch 36-bit offline join without an independent table-retention coin; and, without table thinning, from 2^40 to 2^32 chosen plaintexts at 2^{108.7} online and 2^{117.9} offline Enc (2^{120.8} memory). We establish general coset mutual-exclusion conditions for value and Sidon-difference constraints (including an APN-Sidon extension up to 15 differences), and corroborate predicted hit probabilities, full-key recovery equivalence, and post-selection false-match behavior through extensive experiments on four- and five-round AES and five- and six-round four-bit Small-AES.
+ABSTRACT (218 words -- within IEEE TIFS 150-250 word limit; matches tifs_main.tex):
+Demirci-Selcuk meet-in-the-middle (DS-MitM) attacks remain the strongest single-key cryptanalysis against round-reduced AES, with recent constraint-based constructions reaching the practical-data regime (D <= 2^48 chosen plaintexts) on seven-round AES-128. Standard partial-delta-set attacks test only one reference text per queried 256-text delta-set. We show that testing all 256 reference-anchored partial delta-sets--paired with Sidon difference targets and a deterministic 4-bit constraint on the fifth difference--forces all eight reference events inside each coset of F_2^3 to be pairwise mutually exclusive. Applied to the state-of-the-art practical-data seven-round AES-128 trail (retaining the final MixColumns), this yields a 256-fold data reduction at both published operating points in the idealized DS-MitM model while leaving online/offline time and memory unchanged: from 2^44 to 2^36 chosen plaintexts at < 2^{112.7} online encryption equivalents (Enc), 2^{74.1} Enc S-box and < 2^{113.9} Enc complete conservative offline arithmetic, < 2^{116.8} state equivalents memory, 2^{116} main-table accesses, and model success 1 - (1 - 2^{-33})^{2^{33}} ≈ 1 - e^{-1} via a three-branch 36-bit early join without random retention; and, unthinned, from 2^40 to 2^32 chosen plaintexts at 2^{108.7} online, 2^{117.9} offline Enc, and 2^{120.8} memory. We prove general value and Sidon-difference coset-packing bounds (including an APN-Sidon extension to 15 differences) and corroborate hit probabilities, full-key recovery equivalence, and post-selection false-match behavior across four- and five-round AES and five- and six-round four-bit Small-AES.
+
+PORTAL QUESTION ANSWERS (verified within strict character limits):
+
+1. Scope fit (453 / 500 chars):
+IEEE TIFS covers applied cryptography, security analysis of standardized symmetric primitives, and reproducible cryptanalytic evaluation. This paper tightens the practical-data (D <= 2^48 CP) security margin of seven-round AES-128 via a general combinatorial coset-packing theory, a deterministic 36-bit early-join algorithm with a complete conservative cost ledger, and an open-source verification suite across reduced-round AES and four-bit Small-AES.
+
+2. Impact / Significance (461 / 500 chars):
+In the idealized DS-MitM model, coset packing cuts the chosen-plaintext complexity of the state-of-the-art practical-data seven-round AES-128 attack by 256x at both operating points (2^44 -> 2^36 CP and 2^40 -> 2^32 CP) while leaving online/offline time and memory unchanged. Our deterministic 4-bit nibble constraint simultaneously eliminates random table retention, closes the 4-difference coset overlap, and enables an early 36-bit three-branch offline join.
+
+3. Three most closely related published papers (602 / 1000 chars):
+1. Z. Bao, J. Guo, E. List, and H. Wang, "New Records for Practical-data Chosen-plaintext Attacks on Round-reduced AES," IACR Communications in Cryptology, vol. 2, no. 4, 2026. DOI: 10.62056/a33zzo-3y
+2. X. Dong, J. Liu, Y. Wei, W. Gao, and J. Chen, "Meet-in-the-middle attacks on AES with value constraints," Designs, Codes and Cryptography, vol. 92, no. 9, pp. 2423-2449, 2024. DOI: 10.1007/s10623-024-01396-9
+3. P. Derbez and P.-A. Fouque, "Exhausting Demirci-Selcuk Meet-in-the-Middle Attacks Against Reduced-Round AES," FSE 2013, LNCS 8424, pp. 541-560, Springer, 2013. DOI: 10.1007/978-3-662-43933-3_28
+
+4. What is distinctive/new relative to these works (458 / 500 chars):
+Unlike [1]-[3], we prove exact algebraic mutual-exclusion conditions (coset packing) for testing all 256 reference translates under boundary value and Sidon-difference constraints (plus an APN-Sidon extension up to 15 differences). Adding a deterministic 4-bit constraint on the fifth difference kills all 16 cross-half overlaps, removes random table retention, and powers a 36-bit early offline join, cutting [1] data by 256x (2^44->2^36 and 2^40->2^32 CP).
+
+5. AI-Generated Content Disclosure (IEEE PSPB Section 8.2.1.B.10):
+The authors used generative AI tools to assist with language editing, LaTeX/TikZ formatting, and verification/engineering script drafting. All cryptanalytic concepts, mathematical proofs, experimental designs, and conclusions are solely the original work of the authors, who independently verified all code, calculations, and experimental logs and take full responsibility for the entire manuscript.
 
 NOTES BEFORE FINAL SUBMISSION:
   - IEEE TIFS initial submissions have a strict 13-page double-column limit;
     tifs_main.pdf stays cleanly inside that limit (verify exact page count).
+  - Switch https://github.com/drhl/aes-coset-packing from Private to Public
+    (and enable GitHub Pages on /docs) right after submitting so editors and
+    reviewers can access the repository and live interactive visualizer.
   - Author biographies and headshots are optional at initial submission and
-    required upon acceptance; add \begin{IEEEbiography} blocks before final
-    camera-ready upload.
-  - Note on overlength charges: IEEE SPS charges mandatory overlength fees
-    above the complimentary page allowance (check current TIFS schedule at
-    acceptance; keeping the main paper compact around 10-12 pages minimizes
-    or avoids overlength fees).
-  - Public artifact repository (single-blind IEEE TIFS allows public code links):
-    https://github.com/drhl/aes-coset-packing
+    required upon acceptance; add \begin{IEEEbiography} blocks at camera-ready.
 ===============================================================================

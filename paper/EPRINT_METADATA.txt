@@ -7,9 +7,9 @@ TITLE:
 Coset Packing for Seven-Round AES-128: A 256-Fold Data Reduction in the Idealized DS-MitM Model
 
 AUTHORS:
-Michał Glet (Military University of Technology, Warsaw, Poland)
-Kamil Kaczyński (Military University of Technology, Warsaw, Poland)
-Ricardo Pontaza (Technology Innovation Institute (TII), Abu Dhabi, UAE)
+Michał Glet (Military University of Technology, Warsaw, Poland; ORCID: 0000-0002-0618-9655)
+Kamil Kaczyński (Military University of Technology, Warsaw, Poland; ORCID: 0000-0002-8540-5538)
+Ricardo Pontaza (Technology Innovation Institute (TII), Abu Dhabi, UAE; ORCID: 0000-0002-5858-8180)
 
 CATEGORY:
 Secret-key cryptography
@@ -18,13 +18,11 @@ KEYWORDS:
 AES-128, Demirci-Selcuk meet-in-the-middle, coset packing, Sidon sets, partial delta-sets, Small-AES
 
 ABSTRACT (MathJax-ready for the ePrint web form -- matches paper/main.tex verbatim):
-Demirci–Selçuk meet-in-the-middle (DS-MitM) attacks remain the strongest single-key cryptanalysis against round-reduced AES, and recent constraint-based constructions by Dong et al. (DCC 2024) and Bao et al. (IACR CiC 2026) have pushed seven-round AES-128 into the practical-data regime ($D \le 2^{48}$ chosen plaintexts). In standard partial-$\delta$-set attacks, each full $256$-text $\delta$-set extracted from a queried plaintext structure is tested from a single designated reference text. We show that testing all $256$ reference-anchored partial $\delta$-sets per full set—paired with Sidon difference targets and a deterministic $4$-bit constraint on the first unconstrained suffix difference—forces all eight reference events inside each coset of $\mathbb{F}_2^3$ to be pairwise mutually exclusive.
-
-Applied to the state-of-the-art practical-data ($D \le 2^{48}$) seven-round AES-128 trail of Bao et al. (retaining the final MixColumns), this technique yields a $256$-fold reduction in chosen-plaintext complexity at both published operating points in the idealized DS-MitM model while leaving online/offline time and memory unchanged: from $2^{44}$ to $2^{36}$ chosen plaintexts at below $2^{112.7}$ online encryption equivalents ($\mathrm{Enc}$), S-box offline work $2^{74.1}\;\mathrm{Enc}$, complete conservative offline arithmetic below $2^{113.9}\;\mathrm{Enc}$, expected memory below $2^{116.8}$ state equivalents, $2^{116}$ accesses to the main precomputed table, and model success probability $1 - (1 - 2^{-33})^{2^{33}} \approx 1 - e^{-1}$ via an early three-branch $36$-bit offline join without an independent table-retention coin; and, without table thinning, from $2^{40}$ to $2^{32}$ chosen plaintexts at $2^{108.7}$ online and $2^{117.9}$ offline $\mathrm{Enc}$ ($2^{120.8}$ memory). We establish general coset mutual-exclusion conditions for value and Sidon-difference constraints (including an APN–Sidon extension up to $15$ differences), and corroborate the predicted hit probabilities, equivalence of full-key recovery, and post-selection false-match behavior through extensive experiments on four- and five-round AES and five- and six-round four-bit Small-AES.
+Demirci–Selçuk meet-in-the-middle (DS-MitM) attacks remain the strongest single-key cryptanalysis against round-reduced AES, with recent constraint-based constructions by Dong et al. (DCC 2024) and Bao et al. (IACR CiC 2026) reaching the practical-data regime ($D \le 2^{48}$ chosen plaintexts) on seven-round AES-128. Standard partial-$\delta$-set attacks test only one reference text per queried $256$-text $\delta$-set. We show that testing all $256$ reference-anchored partial $\delta$-sets—paired with Sidon difference targets and a deterministic $4$-bit constraint on the fifth difference—forces all eight reference events inside each coset of $\mathbb{F}_2^3$ to be pairwise mutually exclusive. Applied to the state-of-the-art practical-data seven-round AES-128 trail of Bao et al. (retaining the final MixColumns), this yields a $256$-fold data reduction at both published operating points in the idealized DS-MitM model while leaving online/offline time and memory unchanged: from $2^{44}$ to $2^{36}$ chosen plaintexts at $< 2^{112.7}$ online encryption equivalents ($\mathrm{Enc}$), $2^{74.1}\;\mathrm{Enc}$ S-box and $< 2^{113.9}\;\mathrm{Enc}$ complete conservative offline arithmetic, $< 2^{116.8}$ state equivalents memory, $2^{116}$ main-table accesses, and model success $1 - (1 - 2^{-33})^{2^{33}} \approx 1 - e^{-1}$ via a three-branch $36$-bit early join without random retention; and, unthinned, from $2^{40}$ to $2^{32}$ chosen plaintexts at $2^{108.7}$ online, $2^{117.9}$ offline $\mathrm{Enc}$, and $2^{120.8}$ memory. We prove general value and Sidon-difference coset-packing bounds (including an APN–Sidon extension to $15$ differences) and corroborate hit probabilities, full-key recovery equivalence, and post-selection false-match behavior across four- and five-round AES and five- and six-round four-bit Small-AES.
 
 PRE-UPLOAD CHECKLIST FOR ePRINT:
-[x] 1. Real author names, affiliations, and contact emails included in paper/main.tex.
-[x] 2. Compiled PDF paper/aes-7r-128.pdf verified clean (19 pages, zero LaTeX/BibTeX warnings).
+[x] 1. Real author names, affiliations, ORCIDs, and contact emails included in paper/main.tex.
+[x] 2. Compiled PDF paper/aes-7r-128.pdf verified clean (unified Times + newtxmath, zero LaTeX/BibTeX warnings).
 [x] 3. All experimental statistics, SHA-256 hashes, Z3 proofs, and verbatim Algorithm 1-2 logs verified by code/verify_all.py.
 [x] 4. Companion repository and interactive visualizer prepared at https://github.com/drhl/aes-coset-packing
 ===============================================================================
