@@ -1,0 +1,49 @@
+Verified Baseline Reference Figures for Table I (Seven-Round AES-128)
+=====================================================================
+
+Primary Practical-Data Baseline [BGLW26a]:
+  Zhenzhen Bao, Jian Guo, Eik List, and Haoyang Wang,
+  "New Records for Practical-data Chosen-plaintext Attacks on Round-reduced AES",
+  IACR Communications in Cryptology, Vol. 2, No. 4 (2026),
+  DOI: 10.62056/a33zzo-3y.
+
+1. Table 1 (p. 3) — Best practical-data key-recovery attacks on 7-round AES-128
+   (Enc. = 7-round encryption equivalents = S-boxes / 112; MA = Huge memory accesses;
+    Mem. = 128-bit state equivalents; Data = chosen plaintexts):
+
+   - Exhaustive DS-MitM [DF15]:
+       Data = 2^32 CP | Online = 2^126.5 Enc (2^122.9 MA) | Offline = 2^127.5 Enc (2^125.1 MA) | Mem = 2^126.5
+   - Value-constrained DS-MitM [DLWGC24]:
+       Data = 2^40 CP | Online = 2^122.4 Enc (2^120 MA)   | Offline = 2^122.4 Enc (2^120 MA)   | Mem = 2^121
+   - Nested DS-MitM trade-off [BGLW26a, Sect. 5]:
+       Data = 2^44 CP | Online = 2^112.7 Enc (2^117 MA)   | Offline = 2^113.9 Enc (2^117 MA)   | Mem = 2^116.8
+
+2. Section 5.2 (p. 12) & Section 5.4 (p. 14) — Nested DS-MitM unthinned base point
+   (before 2^-4 offline table reduction / 2^4 online repetition trade-off):
+
+   - Data    = 2^40 CP (2^8 structures of 2^32 plaintexts = 2^32 partial delta-sets)
+   - Offline = 2^61.5 + 2^73.2 + 2^117.9 ~= 2^117.9 Enc (S-box only);
+               2^88 + 2^120 + 2^112 + 2^120 ~= 2^121 MAs (Sec. 5.2, p. 12)
+   - Memory  = 2^120 entries * (27/16) ~= 2^120.8 state equivalents (payload-only, Sec. 5.2, p. 12)
+   - Online  = 2^72.5 + 2^107.5 + 2^107.5 + 2^105.3 + 2^72 ~= 2^108.7 Enc;
+               2^77 + 2^112 + 2^112 + 2^104 ~= 2^113 MAs (Sec. 5.4, p. 14)
+
+3. Section 5.4 (p. 14) — Trade-off operating point (2^-4 offline reduction, 2^4 online repetitions):
+
+   - Data    = 2^44 CP (2^45 data-collection MAs)
+   - Online  = 2^112.7 Enc, 2^117 MAs
+   - Offline = 2^113.9 Enc, 2^117 MAs
+   - Memory  = 2^116.8 state equivalents (2^116 entries * 27/16 = 2^116.755 states)
+
+---------------------------------------------------------------------
+Orthogonal High-Data Reference [BGLW26b] (for Section 2.2 / Related Work):
+  Zhenzhen Bao, Jian Guo, Eik List, and Haoyang Wang,
+  "The Cross-ratio Property and Its Use for Cryptanalysis of Round-reduced AES",
+  ASIACRYPT 2026, LNCS 17329, pp. 64-95, Springer, 2026,
+  DOI: 10.1007/978-3-032-45182-8_3 (also IACR ePrint 2026/1549).
+
+  Table 3 (p. 20) — 7-round AES-128 DS-MitM [Sect. 7] (high-data regime, D = 2^97 CP):
+   - Data    = 2^97 CP (2^99.6 MAs)
+   - Online  = 2^92.4 Enc (2^88.3 MAs)
+   - Offline = 2^96.6 Enc (2^92.8 MAs)
+   - Memory  = 2^92 states

@@ -1,0 +1,745 @@
+\documentclass[journal]{IEEEtran}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts,amsthm,mathtools}
+\usepackage{booktabs,multirow,array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage{url}
+\usepackage{hyperref}
+
+\definecolor{linknavy}{HTML}{1B3B6F}
+\definecolor{citegreen}{HTML}{1E5631}
+\definecolor{colOuter}{HTML}{FCE49C}
+\definecolor{colA}{HTML}{B9DCFA}
+\definecolor{colB}{HTML}{BCE6C6}
+\definecolor{colC}{HTML}{FAD0A7}
+\definecolor{colTarget}{HTML}{F7B7B7}
+\definecolor{gridEdge}{HTML}{4A5568}
+\definecolor{boxFrame}{HTML}{2C3E50}
+\definecolor{boxTitleBg}{HTML}{EEF2F6}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=linknavy,
+  citecolor=citegreen,
+  urlcolor=linknavy,
+  pdftitle={Coset Packing for Seven-Round AES-128: A 256-Fold Data Reduction in the Idealized DS-MitM Model},
+  pdfauthor={Michal Glet, Kamil Kaczynski, Ricardo Pontaza},
+  pdfsubject={IEEE Transactions on Information Forensics and Security}
+}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\newtheorem{lemma}{Lemma}
+\newtheorem{corollary}{Corollary}
+
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\MC}{\mathrm{MC}}
+\newcommand{\SR}{\mathrm{SR}}
+\newcommand{\SB}{\mathrm{SB}}
+\newcommand{\ARK}{\mathrm{ARK}}
+\newcommand{\Khat}{\hat{K}}
+\newcommand{\What}{\hat{W}}
+\newcommand{\Enc}{\mathrm{Enc}}
+\newcommand{\low}{\operatorname{low4}}
+\newcommand{\high}{\operatorname{high4}}
+
+% Classic IEEE Transactions rule-framed algorithm box (zero extra package deps)
+\newcounter{alg}
+\newenvironment{algobox}[1]{%
+  \noindent\rule{\linewidth}{0.8pt}\par\vspace{2pt}%
+  \noindent{\bfseries\footnotesize #1}\par\vspace{1.5pt}%
+  \noindent\rule{\linewidth}{0.4pt}\par\vspace{2pt}%
+}{%
+  \vspace{1pt}\noindent\rule{\linewidth}{0.8pt}%
+}
+
+% Compact 4x4 AES state drawing helper for TikZ
+\newcommand{\aescellsize}{0.27}
+\newcommand{\drawaesgrid}[4]{%
+  \begin{scope}[shift={(#2,#3)}]
+    \draw[line width=0.45pt, draw=gridEdge, fill=white]
+      (0,0) rectangle (4*\aescellsize, 4*\aescellsize);
+    \foreach \k in {1,2,3} {
+      \draw[line width=0.35pt, draw=gridEdge!65]
+        (\k*\aescellsize, 0) -- (\k*\aescellsize, 4*\aescellsize);
+      \draw[line width=0.35pt, draw=gridEdge!65]
+        (0, \k*\aescellsize) -- (4*\aescellsize, \k*\aescellsize);
+    }
+    \node[anchor=south, font=\scriptsize] (#1-lbl)
+      at (2*\aescellsize, 4*\aescellsize + 0.04) {#4};
+    \coordinate (#1-west)  at (0, 2*\aescellsize);
+    \coordinate (#1-east)  at (4*\aescellsize, 2*\aescellsize);
+    \coordinate (#1-south) at (2*\aescellsize, 0);
+  \end{scope}%
+}
+\newcommand{\fillaescell}[6]{%
+  \begin{scope}[shift={(#1,#2)}]
+    \fill[#5] (#3*\aescellsize, {(3-#4)*\aescellsize})
+      rectangle ({(#3+1)*\aescellsize}, {(4-#4)*\aescellsize});
+    \draw[line width=0.35pt, draw=gridEdge] (#3*\aescellsize, {(3-#4)*\aescellsize})
+      rectangle ({(#3+1)*\aescellsize}, {(4-#4)*\aescellsize});
+    \node[font=\tiny, inner sep=0pt]
+      at ({(#3+0.5)*\aescellsize}, {(3.5-#4)*\aescellsize}) {#6};
+  \end{scope}%
+}
+
+\begin{document}
+
+\title{Coset Packing for Seven-Round AES-128: A 256-Fold Data Reduction in the Idealized DS-MitM Model}
+
+\author{Micha\l{}~Glet, Kamil~Kaczy\'nski, and~Ricardo~Pontaza%
+\thanks{M.~Glet and K.~Kaczy\'nski are with the Military University of Technology, 00-908 Warsaw, Poland (e-mail: michal.glet@wat.edu.pl; kamil.kaczynski@wat.edu.pl).}%
+\thanks{R.~Pontaza is with the Technology Innovation Institute (TII), Abu Dhabi, United Arab Emirates (e-mail: ricardo.pontaza@tii.ae; ORCID: 0000-0002-5858-8180).}%
+\thanks{Verification code, frozen experimental cohorts, complexity ledgers, and an interactive visualizer are available at \url{https://github.com/drhl/aes-coset-packing}. Extended proofs and empirical tables appear in the accompanying Supplementary Material.}}
+
+\markboth{SUBMITTED TO IEEE TRANSACTIONS ON INFORMATION FORENSICS AND SECURITY}%
+{Glet \MakeLowercase{\textit{et al.}}: Coset Packing for Seven-Round AES-128}
+
+\maketitle
+
+\begin{abstract}
+Demirci--Sel\c{c}uk meet-in-the-middle (DS-MitM) attacks remain the strongest single-key cryptanalysis against round-reduced AES, and recent constraint-based constructions have pushed seven-round AES-128 into the practical-data regime ($D \le 2^{48}$ chosen plaintexts). In standard partial-$\delta$-set attacks, each full $256$-text $\delta$-set extracted from a queried plaintext structure is tested from a single designated reference text. We show that testing all $256$ reference-anchored partial $\delta$-sets per full set---paired with Sidon difference targets and a deterministic $4$-bit constraint on the first unconstrained suffix difference---forces all eight reference events inside each coset of $\F_2^3$ to be pairwise mutually exclusive.
+
+Applied to the state-of-the-art practical-data ($D \le 2^{48}$) seven-round AES-128 trail (retaining the final \texttt{MixColumns}), this technique yields a $256$-fold reduction in chosen-plaintext complexity at both published operating points in the idealized DS-MitM model while leaving online/offline time and memory unchanged: from $2^{44}$ to $2^{36}$ chosen plaintexts at below $2^{112.7}$ online encryption equivalents ($\Enc$), S-box offline work $2^{74.1}\;\Enc$, complete conservative offline arithmetic below $2^{113.9}\;\Enc$, expected memory below $2^{116.8}$ state equivalents, $2^{116}$ accesses to the main precomputed table, and model success probability $1 - (1 - 2^{-33})^{2^{33}} \approx 1 - e^{-1}$ via an early three-branch $36$-bit offline join without an independent table-retention coin; and, without table thinning, from $2^{40}$ to $2^{32}$ chosen plaintexts at $2^{108.7}$ online and $2^{117.9}$ offline~$\Enc$ ($2^{120.8}$ memory). We establish general coset mutual-exclusion conditions for value and Sidon-difference constraints (including an APN--Sidon extension up to $15$ differences), and corroborate predicted hit probabilities, full-key recovery equivalence, and post-selection false-match behavior through extensive experiments on four- and five-round AES and five- and six-round four-bit Small-AES.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Advanced Encryption Standard (AES), coset packing, cryptanalysis, Demirci--Sel\c{c}uk meet-in-the-middle, Sidon sets, Small-AES.
+\end{IEEEkeywords}
+
+\section{Introduction}
+\label{sec:intro}
+
+\IEEEPARstart{A}{fter} more than two decades of cryptanalysis, the Advanced Encryption Standard (AES)~\cite{Nat01,DR02} still resists single-key attacks beyond seven of ten rounds for AES-128 and nine rounds for AES-192 and AES-256. Evaluating the security margins of round-reduced AES under \emph{practical} data limits---comparable to operational rekeying bounds in modern authenticated encryption and transport protocols---is central to assessing block-cipher resilience. Among all known single-key techniques, the Demirci--Sel\c{c}uk meet-in-the-middle (DS-MitM) framework~\cite{DS08} and its refinements---differential enumeration and multisets~\cite{DKS10}, tighter transition counts~\cite{DFJ13}, and constraint-based filtering~\cite{DLWGC24,BGLW26a}---consistently achieve the lowest time complexities on round-reduced AES. Recently, Bao, Guo, List, and Wang~\cite{BGLW26a} substantially improved practical-data DS-MitM attacks across all three key sizes. For seven-round AES-128, imposing four byte-difference constraints at the output of a four-round distinguisher yielded a base operating point of $2^{40}$ chosen plaintexts ($2^{108.7}$ online / $2^{117.9}$ offline~$\Enc$, $2^{120.8}$ memory), and applying a $2^{-4}$ offline table reduction paired with $2^4$ online repetitions yielded a trade-off operating point of $2^{44}$ chosen plaintexts, $2^{112.7}$ online~$\Enc$, $2^{113.9}$ offline S-box~$\Enc$, and $2^{116.8}$ state equivalents of memory.
+
+In such partial-$\delta$-set attacks, the adversary queries full plaintext structures spanning a $32$-bit diagonal subspace $\mathcal{D}_3$. For each guess of the initial round-key diagonal, every structure decomposes into $2^{24}$ full $\delta$-sets of $256$ texts each. Yet standard online procedures extract only one $32$-text partial $\delta$-set from each full $\delta$-set---anchored at a single designated reference text---leaving $255$ other candidate references inside the same already-queried $\delta$-set untouched. Derbez and Fouque~\cite[Sec.~4.1]{DF13} observed that testing all $256$ orderings of a full $\delta$-set can deterministically compensate for fixing one byte of the active input column $X^2$ (which assumes every byte value exactly once across the set) when storing unconstrained difference sequences. Under modern boundary output constraints on partial $\delta$-sets~\cite{DLWGC24,BGLW26a}, however, the output prefix is not bijective across bases, so naive multi-reference reuse under symmetric constants (such as equal outputs or zero differences) causes heavy clustering of hits within cosets and severely degrades the probability of observing at least one useful event at a reduced data budget.
+
+This paper resolves that obstruction through \emph{coset packing}. By selecting pairwise-distinct constants for value constraints, or Sidon-property constants for difference constraints, we guarantee algebraically that distinct reference translates inside the same coset of $\F_2^2$, $\F_2^3$, or $\F_2^4$ are \emph{pairwise mutually exclusive}: at most one translate in any coset can satisfy the local pattern. Inside each coset, the probability of a hit therefore sums linearly without overlap, restoring the full $256$-fold data reduction at the same success probability $1 - e^{-1}$---reducing Bao et al.'s practical-data seven-round AES-128 operating points from $2^{44}$ to $2^{36}$ chosen plaintexts (with table thinning) and from $2^{40}$ to $2^{32}$ chosen plaintexts (unthinned) while leaving the corresponding online/offline time and memory budgets unchanged.
+
+When applied to the seven-round AES-128 trail of Bao et al.~\cite{BGLW26a}, an interesting edge case arises: four byte-difference constraints on offsets $\{0,1,2,3,4\}$ fall just short of complete mutual exclusion within a coset of size~$8$, because cross-half pairs of bases share only two inputs rather than four. Rather than discarding records randomly by a factor of $2^{-4}$ (which requires an auxiliary independent-retention assumption and leaves a late filtering overhead), we impose a public deterministic $4$-bit condition requiring the low nibble of the fifth output difference to vanish, $\low(\Delta z_5) = 0$. Remarkably, this single nibble condition achieves three goals simultaneously: (i)~it eliminates the independent retention coin altogether; (ii)~it kills all $16$ cross-half overlaps by an elementary three-line contradiction, restoring strict pairwise mutual exclusion across every coset of size~$8$; and (iii)~it integrates directly into a three-branch $36$-bit early join in the offline phase, avoiding late filtering and keeping the complete conservative offline arithmetic below $2^{113.9}$ encryption equivalents. Table~\ref{tab:7r-comparison} summarizes our resulting trade-offs alongside the best prior practical-data attacks on seven-round AES-128.
+
+\begin{table*}[!t]
+\centering
+\caption{Practical-Data Single-Key Attacks on Seven-Round AES-128. Time Is in Seven-Round Encryption Equivalents ($\Enc$), Huge Memory Accesses (MA) Count Accesses to Tables $> 2^{52}$ Bytes, and Memory Is in $128$-Bit State Equivalents. Figures for the $36$-Bit Early Join Are Expected Values in the Idealized DS-MitM Model of Section~\ref{sec:online-recovery}.}
+\label{tab:7r-comparison}
+\footnotesize
+\setlength{\tabcolsep}{5.5pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}l r r r r r l@{}}
+\toprule
+Attack variant & Data (CP) & Online ($\Enc$) & Offline ($\Enc$) & Off.\ Huge MA & Memory & Reference \\
+\midrule
+Exhaustive DS-MitM & $2^{32}$ & $2^{126.5}$ & $2^{127.5}$ & $2^{125.1}$ & $2^{126.5}$ & Derbez--Fouque~\cite{DF15} \\
+Value-constrained DS-MitM & $2^{40}$ & $2^{122.4}$ & $2^{122.4}$ & $2^{120.0}$ & $2^{121.0}$ & Dong et al.~\cite{DLWGC24} \\
+Nested DS-MitM (base) & $2^{40}$ & $2^{108.7}$ & $2^{117.9}$ & $2^{121.0}$ & $2^{120.8}$ & Bao et al.~\cite[Sec.~5.2, 5.4]{BGLW26a} \\
+Nested DS-MitM (trade-off) & $2^{44}$ & $2^{112.7}$ & $2^{113.9}$ & $2^{117.0}$ & $2^{116.8}$ & Bao et al.~\cite[Table~1, Sec.~5.4]{BGLW26a} \\
+\midrule
+\textbf{Coset-packed (unthinned)} & $\mathbf{2^{32}}$ & $2^{108.7}$ & $2^{117.9}$ & $2^{121.0}$ & $2^{120.8}$ & Section~\ref{sec:online-recovery} \\
+\textbf{Coset-packed ($36$-bit join)} & $\mathbf{2^{36}}$ & $< 2^{112.7}$ & $< 2^{113.9}$\textsuperscript{\,$\dagger$} & $2^{116.0}$\textsuperscript{\,$\ddagger$} & $< 2^{116.8}$ & Section~\ref{sec:full7r} \\
+\bottomrule
+\end{tabular}
+
+\vspace{3pt}
+\parbox{0.92\textwidth}{\scriptsize
+$^{\dagger}$ S-box work is $2^{74.1}\;\Enc$; complete conservative offline arithmetic including all pair-loop, merge, and list-setup overcharges is $< 2^{113.6} < 2^{113.9}\;\Enc$. Bao et al.'s published $2^{113.9}$ counts S-box evaluations only; no like-for-like offline speedup is claimed.\\
+$^{\ddagger}$ Offline Huge MA ($H$ writes) is $2^{116}$, Medium MA (lists $L_A, L_B, L_C$) is $< 2^{116.2}$, and combined offline MA is $< 2^{117.1}$; online memory accesses comprise $2^{117}$ Medium accesses to $S$ and $2^{104}$ Huge accesses to $H$ after the early nibble filter. Memory for $H$ uses $27\;\text{B}$/record payload-only, matching~\cite[Sec.~5.2]{BGLW26a}.}
+\end{table*}
+
+\emph{Contributions:} In summary, this paper makes three contributions:
+\begin{enumerate}[leftmargin=1.4em,itemsep=2pt]
+  \item \emph{General theory of coset packing} (Section~\ref{sec:packing}): We prove exact algebraic conditions ensuring pairwise mutual exclusion of reference-translated value and difference constraints inside cosets of $\F_2^2$, $\F_2^3$, and $\F_2^4$, extend the difference construction up to $15$ differences via the cubic APN--Sidon map over $\F_{16}$ (with a Cartesian offset set $S = A \times A$ at $m_c = 8$), and resolve the exceptional four-difference case exactly. For single-bit projections, Section~S-I of the Supplementary Material establishes an exact XOR criterion maximizing translation coverage.
+  \item \emph{Self-contained $256$-fold data reduction for seven-round AES-128} (Section~\ref{sec:full7r}): We give a complete specification of the reference-anchored seven-round AES-128 attack, prove strict coset exclusion under the deterministic $36$-bit constraint, formulate the three-branch $36$-bit early offline join with a full conservative ledger for arithmetic, memory, and memory accesses, and detail the online key-recovery and full-key verification procedures alongside the unthinned $2^{32}$-CP variant.
+  \item \emph{Empirical verification on AES and Small-AES} (Section~\ref{sec:experiments} and Supplementary Material): Across four- and five-round AES variants (including a prespecified $8{,}192$-key chosen-ciphertext confirmation and a $32{,}768$-key paired binary-layout test), we verify the exact predicted hit-rate gains and the complete absence of multi-hit cosets under packed targets. End-to-end key-recovery experiments on five- and six-round four-bit Small-AES ($50{,}000$ distinct keys plus fixed-key repeated-structure series) confirm statistical equivalence of recovery rates at equal data, close agreement of post-selection false-match rates with the random-function rate $2^{-b}$ for $b$-bit signatures, and a structural hyperplane-averaging advantage of multi-reference packing.
+\end{enumerate}
+
+\section{Preliminaries and Related Work}
+\label{sec:prelim}
+
+\subsection{AES-128 Notation, Subspaces, and Complexity Model}
+\label{sec:notation}
+
+AES-128 operates on a $16$-byte state viewed as a $4 \times 4$ array over $\F_{2^8}$, indexed in standard FIPS-197 column-major order~\cite{Nat01}:
+\[
+  X = \begin{bmatrix}
+    X[0] & X[4] & X[8]  & X[12] \\
+    X[1] & X[5] & X[9]  & X[13] \\
+    X[2] & X[6] & X[10] & X[14] \\
+    X[3] & X[7] & X[11] & X[15]
+  \end{bmatrix}.
+\]
+We write $\oplus$ for bitwise XOR, $X[i_1,\dots,i_k]$ for the tuple of bytes at positions $i_1,\dots,i_k$, and $X[i..j]$ for contiguous indices $\{i,i+1,\dots,j\}$. Let $P$ denote the plaintext and $K_0,\dots,K_7$ the round keys produced by the AES-128 key schedule. Following~\cite{BGLW26a}, after initial whitening $X^1 = P \oplus K_0$, each full round $r \in \{1,\dots,7\}$ applies \texttt{SubBytes} ($\SB$, applying the AES S-box $S$ to each byte), \texttt{ShiftRows} ($\SR$), \texttt{MixColumns} ($\MC$), and \texttt{AddRoundKey} ($\ARK[K_r]$):
+\[
+  X^r \xrightarrow{\SB} Y^r \xrightarrow{\SR} Z^r \xrightarrow{\MC} W^r \xrightarrow{\ARK[K_r]} X^{r+1}.
+\]
+Exchanging the linear operations $\MC$ and $\ARK[K_r]$ defines the equivalent round key $\Khat_r := \MC^{-1}(K_r)$ and equivalent state $\What^r := \MC^{-1}(X^{r+1}) = Z^r \oplus \Khat_r$, so $Z^r \xrightarrow{\ARK[\Khat_r]} \What^r \xrightarrow{\MC} X^{r+1}$. As in Bao et al.~\cite{BGLW26a}, our primary seven-round convention retains the final \texttt{MixColumns} (denoted \texttt{+MC}, so $C = X^8 = W^7 \oplus K_7$ and $\What^7 = \MC^{-1}(C) = Z^7 \oplus \Khat_7$). Under the alternative convention omitting the final \texttt{MixColumns} (denoted \texttt{FIPS}, where $C = Z^7 \oplus K_7$), backward Round-$7$ decryption operates directly on $C$ and $K_7$ rather than $\What^7$ and $\Khat_7$, while Round~$6$ still operates on $\Khat_6 = \MC^{-1}(K_6)$; hence the linear key-schedule invariants~\eqref{eq:ks-relations} require both round keys in the $\MC^{-1}$ basis and apply specifically to \texttt{+MC} (matching~\cite[Sec.~5]{BGLW26a}).
+
+Following Grassi, Rechberger, and R\o njom~\cite{GRR17}, let $\mathcal{C}_c = \{4c, 4c+1, 4c+2, 4c+3\}$ denote column~$c$ ($c \in \{0,1,2,3\}$). The diagonal spaces $\mathcal{D}_c = \SR^{-1}(\mathcal{C}_c)$ and inverse-diagonal spaces $\mathrm{ID}_c = \SR(\mathcal{C}_c)$ are:
+\begin{align*}
+  \mathcal{D}_0 &= \{0,5,10,15\}, & \mathcal{D}_1 &= \{4,9,14,3\}, \\
+  \mathcal{D}_2 &= \{8,13,2,7\},  & \mathcal{D}_3 &= \{12,1,6,11\}, \\
+  \mathrm{ID}_2 &= \{2,5,8,15\},  & \mathrm{ID}_3 &= \{3,6,9,12\}.
+\end{align*}
+Thus $\SR$ maps each diagonal $\mathcal{D}_c$ onto column $\mathcal{C}_c$, while $\SR^{-1}$ maps each inverse-diagonal $\mathrm{ID}_c$ onto column $\mathcal{C}_c$.
+
+A \emph{$\delta$-set}~\cite{DKR97} is an indexed family of $256$ AES states $\{T_x : x \in \F_2^8\}$ in which one designated \emph{active} byte assumes every value in $\F_2^8$ exactly once while the remaining $15$ \emph{passive} bytes stay constant. Given a $\delta$-set and a chosen \emph{reference} (or \emph{base}) index $a \in \F_2^8$, an anchored partial $\delta$-set of size $m$ selects the $m$ texts indexed by $a \oplus i$ for $i \in \{0,\dots,m-1\}$; a \emph{hit} occurs when the resulting output sequence satisfies a prescribed value or difference pattern.
+
+We measure data complexity $D$ in chosen plaintexts (CP) or chosen ciphertexts (CC) under a single secret key, memory in $128$-bit state equivalents ($16$ bytes), and computational work in seven-round AES-128 encryption equivalents ($\Enc$), where $1\;\Enc$ corresponds to $7 \times 16 = 112$ S-box evaluations as in~\cite{BGLW26a}. Following their RAM model, tables are classified into Small ($\le 2^{26}$ bytes), Medium ($2^{26}$--$2^{52}$ bytes, such as the $2^{45}$-byte branch lists in Section~\ref{sec:offline-join} and the online tables $Q$ and $S$), and Huge ($> 2^{52}$ bytes, such as the $2^{116}$-record precomputed table~$H$), with memory accesses (MA) accounted separately by tier.
+
+\subsection{Related Work}
+\label{sec:related}
+
+Demirci and Sel\c{c}uk~\cite{DS08} introduced the meet-in-the-middle attack on AES by observing that the map from an active input byte of a $\delta$-set to an output byte across four rounds is completely determined by a bounded set of internal parameters; precomputing all possible output sequences and checking online membership yields key recovery. Dunkelman, Keller, and Shamir~\cite{DKS10} dramatically lowered offline costs via \emph{differential enumeration} (restricting trajectories through a truncated differential pair) and compressed tables using unordered \emph{multisets}. Derbez, Fouque, and Jean~\cite{DFJ13} sharpened the transition-space count and improved single-key attacks on seven- and eight-round AES, while Derbez and Fouque~\cite{DF13,DF15} systematically explored DS-MitM trade-offs, noting both the average $162$ distinct elements per multiset and that testing all $256$ orderings of a full $\delta$-set compensates for fixing one input byte when storing unconstrained difference sequences~\cite[Sec.~4.1]{DF13}. Subsequent works extended DS-MitM to nine rounds of AES-192/256~\cite{LJW14} and automated the search for trails and constrained MitM configurations~\cite{DF16,SSD+18}.
+
+A conceptual breakthrough in practical-data DS-MitM attacks came from Dong et al.~\cite{DLWGC24}, who placed value constraints directly at the boundary of the distinguisher so that the same constraints filter both offline enumeration and online key guessing. Bao et al.~\cite{BGLW26a} strengthened this paradigm with nested MitM procedures, multi-byte difference constraints, and an explicit RAM model separating S-box computation from Small, Medium, and Huge memory accesses, establishing the prior seven-round AES-128 practical-data records of $2^{40}$~CP ($2^{108.7}$ online / $2^{117.9}$ offline~$\Enc$) and $2^{44}$~CP ($2^{112.7}$ online / $2^{113.9}$ offline~$\Enc$).
+
+In parallel, Bao et al.~\cite{BGLW26b} exploited the projective cross-ratio invariant of the AES inverse S-box to improve the high-data seven-round AES-128 DS-MitM attack of Derbez et al.~\cite{DFJ13} at $D = 2^{97}$ chosen plaintexts, reducing online key-recovery work to $2^{92.4}\;\Enc$, offline work to $2^{96.6}\;\Enc$, and memory to $2^{92}$ states via unordered multisets and phase swapping (alongside low-data three- and four-round distinguishers). Because that algebraic S-box technique operates in the high-data regime ($D = 2^{97}$~CP), it is orthogonal to our combinatorial coset-packing reduction in the practical-data regime ($D \le 2^{48}$~CP).
+
+Our work is orthogonal to trail discovery: we retain the seven-round trail and nested online procedures of~\cite{BGLW26a}, but ask when distinct reference translates inside the same $\delta$-set can hit simultaneously, and how deterministic filtering can replace random table retention. Our analysis is also informed by Lee et al.~\cite{LHSH24} on false-positive probabilities in DS-MitM attacks, Bar-On et al.~\cite{BDKRS18,BDKRS20} on practical-data AES key recovery, Leurent and Pernot~\cite{LP21} on AES key-schedule relations, Chakraborty~\cite{Chak11} on group actions over partial Boolean assignments, and Carlet~\cite{Car21} on the APN--Sidon correspondence.
+
+\section{Coset Packing and Mutual Exclusion of Reference Hits}
+\label{sec:packing}
+
+Let $f : \F_2^8 \to \F_2^b$ denote the distinguisher output byte (or $b$-bit projection) viewed as a function of the active input byte $x \in \F_2^8$ of a full $\delta$-set. Testing a reference base $a \in \F_2^8$ evaluates $f$ on the shifted support $a \oplus S$, where $S \subset \F_2^8$ is a fixed offset set containing~$0$. When two distinct bases $a \neq a'$ lie in the same coset of $V = \operatorname{span}(S)$, their supports $a \oplus S$ and $a' \oplus S$ overlap heavily. Choosing the target constants carefully turns this overlap from a liability into a guarantee of mutual exclusion.
+
+To see the mechanism in miniature, consider the four positions $\{0,1,2,3\} = \F_2^2$ under XOR, and a value test at base $a$ requiring three pairwise-distinct outputs $(c_0, c_1, c_2)$ at positions $(a, a\oplus 1, a\oplus 2)$. Base~$0$ inspects $(0,1,2)$ and requires $f(0) = c_0$, whereas base~$1$ inspects $(1,0,3)$ and requires $f(0) = c_1$. Because $c_0 \neq c_1$, no function $f$ can satisfy both tests simultaneously; by the same conflict on a shared position, all four base events in $\F_2^2$ are pairwise mutually exclusive. Taking $2$-bit outputs and $(c_0, c_1, c_2) = (0,1,2)$, each base admits exactly $4$ functions (the fourth position being free), so $4 \times 4 = 16$ of the $4^4 = 256$ functions hit at some base, and none hits twice. By contrast, if $c_0 = c_1 = c_2 = 0$, the all-zero function hits at all four bases ($4$ raw hits, $1$ function) while the $12$ functions with a single nonzero entry hit once each ($12$ raw hits), preserving $16$ raw hits while reducing coverage to $13$ functions instead of~$16$. At $m_c = 4$, distinct constants $(0,1,2,3)$ cover $4$ functions ($1$ per base), whereas all-zero constants $(0,0,0,0)$ collapse all $4$ raw hits onto the single all-zero function.
+
+For difference constraints, a single shared point imposes no conflict because adding a constant shifts all outputs identically; however, four shared points suffice whenever the target differences form a Sidon set. Theorem~\ref{thm:packing} formalizes both cases and derives the exact hit probability in the random-function model.
+
+\begin{theorem}[Coset mutual exclusivity and exact hit probability]
+\label{thm:packing}
+Let $f : \F_2^8 \to \F_2^b$ ($1 \le b \le 8$) be any function, and let $a \neq a' \in \F_2^8$.
+\begin{enumerate}[leftmargin=1.4em,itemsep=2pt]
+  \item \emph{Value constraints ($m_c \in \{3,\dots,8\}$):} Let $S = \{0,\dots,m_c-1\}$ and define $E_x^{\mathrm{val}} := \bigwedge_{i \in S} [f(x \oplus i) = c_i]$, where $c_0,\dots,c_{m_c-1} \in \F_2^b$ are pairwise distinct (requiring $2^b \ge m_c$). Whenever $(a \oplus S) \cap (a' \oplus S) \neq \emptyset$, the events $E_a^{\mathrm{val}}$ and $E_{a'}^{\mathrm{val}}$ are mutually exclusive ($E_a^{\mathrm{val}} \land E_{a'}^{\mathrm{val}} = \bot$). In particular, all base events inside each coset of $V = \F_2^2$ ($s = 4$, $K = 64$ for $m_c \in \{3,4\}$) or $V = \F_2^3$ ($s = 8$, $K = 32$ for $m_c \in \{5,6,7,8\}$) are pairwise mutually exclusive.
+  \item \emph{Difference constraints:} Write $S = \{s_0,\dots,s_{m_c}\}$ with $s_0 = 0$. Set $d_0 = 0$ and choose $d_1,\dots,d_{m_c} \in \F_2^b$ such that all pairwise XORs $d_i \oplus d_j$ ($0 \le i < j \le m_c$) are distinct (the \emph{Sidon property}). Define $E_x^{\mathrm{diff}} := \bigwedge_{i=1}^{m_c} [f(x \oplus s_i) \oplus f(x) = d_i]$. If $|(a \oplus S) \cap (a' \oplus S)| \ge 4$, then $E_a^{\mathrm{diff}}$ and $E_{a'}^{\mathrm{diff}}$ are mutually exclusive. For $s_i = i$ and $d_i = 2^{i-1}$ ($i \ge 1$, assuming $b \ge m_c$), this holds for every distinct pair in each coset of $V = \F_2^2$ at $m_c = 3$ and of $V = \F_2^3$ at $m_c \in \{5,6,7\}$. Larger $m_c \le 15$ are handled by Corollary~\ref{cor:apnsidon}.
+  \item \emph{Exact hit probability in the random-function model:} Suppose each full $\delta$-set induces an independent uniform random function $f : \F_2^8 \to \F_2^b$, so each single-base event has probability $p = 2^{-b m_c}$. Let $V = \operatorname{span}(S)$, $s = |V|$, and $K = 256/s$ be the number of cosets of $V$ in $\F_2^8$ in any mutually exclusive configuration above:
+  \begin{itemize}[leftmargin=1.2em,itemsep=1pt]
+    \item $V = \F_2^2$ ($s = 4, K = 64$): Value $m_c \in \{3,4\}$ and Difference $m_c = 3$;
+    \item $V = \F_2^3$ ($s = 8, K = 32$): Value $m_c \in \{5,6,7,8\}$ and Difference $m_c \in \{5,6,7\}$;
+    \item $V = \F_2^4$ ($s = 16, K = 16$): Difference $m_c \in \{8,\dots,15\}$ via Corollary~\ref{cor:apnsidon}.
+  \end{itemize}
+  Then each coset hits with exact probability $sp$. Over $N_\delta = \lceil 1/(256p) \rceil$ independent $\delta$-sets (when $1/(256p)$ is integral, $D = 256 N_\delta = 1/p$ texts, a $256$-fold reduction over testing one base per set at the same expected raw-hit count),
+  \begin{equation}
+  \label{eq:exact_coset_prob}
+    \Pr[\ge 1\text{ hit}] = 1 - (1 - sp)^{K N_\delta} > 1 - e^{-256 p N_\delta} \ge 1 - e^{-1}.
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{IEEEproof}
+(1)~If $u = a \oplus i = a' \oplus j$ with $a \neq a'$, then $i \neq j$; satisfying both events forces $c_i = f(u) = c_j$, contradicting distinctness. For any distinct $a, a'$ in a coset $x_0 \oplus V$, we have $a \oplus a' \in V \setminus \{0\}$, and inclusion--exclusion inside $x_0 \oplus V$ gives $|(a \oplus S) \cap (a' \oplus S)| \ge 2|S| - |V| \ge 2 > 0$ for both listed regimes. (At $m_c = 4$, $S = \{0,1,2,3\}$ spans $V = \F_2^2$, whereas in $\F_2^3$ bases $0$ and $4$ have disjoint supports.)
+
+(2)~Set $t = a \oplus a' \neq 0$. Note that $u \in (a \oplus S) \cap (a' \oplus S)$ iff $u \oplus t \in (a \oplus S) \cap (a' \oplus S)$, so common inputs partition into pairs $\{u, u \oplus t\}$. With at least four common inputs, select $u = a \oplus s_i$ and $v = a \oplus s_j$ from two \emph{different} pairs, so $v \neq u \oplus t$. Under base~$a'$, these same inputs carry offsets $s_k = s_i \oplus t$ and $s_\ell = s_j \oplus t$, whence $\{i,j\} \neq \{k,\ell\}$ (since $s_i \oplus t \neq s_i$ and $s_i \oplus t \neq s_j$). If both $E_a^{\mathrm{diff}}$ and $E_{a'}^{\mathrm{diff}}$ hold, then
+\[
+  d_i \oplus d_j = f(u) \oplus f(v) = d_k \oplus d_\ell,
+\]
+contradicting the Sidon property. (With only two common inputs $\{u, u \oplus t\}$, the indices merely swap roles and the equality is tautological.) The unit-weight constants $d_i = 2^{i-1}$ with $d_0 = 0$ have distinct pairwise XORs, and for the stated contiguous offset sets $2|S| - |V| \ge 4$ for every nonzero shift in $V$.
+
+(3)~Restrictions of a uniform random function to disjoint cosets of $V$ are independent. Within each coset, Parts~(1)--(2) and Corollary~\ref{cor:apnsidon} give $s$ disjoint events of probability $p$, so their union has probability $sp$. Independence across all $K N_\delta$ cosets together with $1 - sp < e^{-sp}$ yields~\eqref{eq:exact_coset_prob}.
+\end{IEEEproof}
+
+\emph{The Exceptional Four-Difference Case ($m_c = 4$):} Theorem~\ref{thm:packing} omits $m_c = 4$ for difference constraints because $S = \{0,1,2,3,4\}$ has $|S| = 5$ inside $V = \F_2^3$ ($|V| = 8$), giving $2|S| - |V| = 2$ rather than~$4$. Indeed, every five-element subset of $\F_2^8$ admits at least four nonzero shifts with a two-point overlap, and $S = \{0,1,2,3,4\}$ attains this minimum. Inside a coset of size~$8$, the two halves $\{0,1,2,3\}$ and $\{4,5,6,7\}$ each have internal overlaps of size~$4$ (hence remain internally mutually exclusive), while each of the $16$ cross-half pairs shares exactly two inputs. For full-byte outputs ($q = 256$, $p = q^{-4}$), a cross-half pair agrees automatically on its shared difference and fixing one output determines the remaining seven on the union of their supports, giving joint probability $q^{-7}$; no three bases in a coset can hit simultaneously because two would lie in the same half.
+
+Let $X$ count the number of hitting bases in a single uniform random $\delta$-set. Summing covariances over all ordered base pairs gives the exact dispersion ratio
+\[
+  \frac{\mathrm{Var}(X)}{\mathbb{E}[X]}
+  = 1 - p + 3(0 - p) + 4(q^{-7}/p - p)
+  = 1 + 2^{-22} - 2^{-29}.
+\]
+More generally, if each base is independently retained with probability $r \in (0,1]$, inclusion--exclusion yields coset hit probability $h(r) = 8r q^{-4} - 16 r^2 q^{-7}$ across each of the $32$ independent cosets per $\delta$-set. For raw hits ($r = 1$, $D = 2^{32}$ texts, $2^{24}$ sets) and independently thinned hits ($r = 1/16$, $D = 2^{36}$ texts, $2^{28}$ sets), the exact finite-model hit probabilities are
+\begin{align}
+  P_{\mathrm{raw}}      &= 1 - \bigl(1 - (2^{-29} - 2^{-52})\bigr)^{2^{29}} \approx 0.6321205153, \label{eq:p_raw_mc4} \\
+  P_{\mathrm{retained}} &= 1 - \bigl(1 - (2^{-33} - 2^{-60})\bigr)^{2^{33}} \approx 0.6321205561. \nonumber
+\end{align}
+In Section~\ref{sec:deterministic-36}, we replace random retention ($r = 1/16$) by a deterministic $4$-bit condition on $\Delta z_5$, simultaneously removing the retention coin and eliminating all $16$ cross-half overlaps.
+
+\begin{corollary}[APN--Sidon extension to $m_c \le 15$ and Cartesian set at $m_c = 8$]
+\label{cor:apnsidon}
+The cubic almost perfect nonlinear (APN) map $z \mapsto (z, z^3)$ over $\F_{16} \cong \F_2[x]/(x^4 + x + 1)$ yields $16$ byte labels $d_i = i \parallel (i^3)_{\F_{16}} \in \F_2^4 \times \F_2^4 \cong \F_2^8$ ($0 \le i \le 15$, $d_0 = 0$) whose $\binom{16}{2} = 120$ pairwise XORs are all distinct~\cite[Ch.~11]{Car21}.
+\begin{itemize}[leftmargin=1.2em,itemsep=1.5pt]
+  \item For $m_c \in \{3,5,6,7,9,\dots,15\}$, take $S = \{0,\dots,m_c\}$ with labels $d_0,\dots,d_{m_c}$; then $2|S| - |V| \ge 4$ on the subspace $V$ of Theorem~\ref{thm:packing}.
+  \item For $m_c = 8$, take the Cartesian product $S = A \times A = \{0,1,2,4,5,6,8,9,10\} \subset \F_2^2 \times \F_2^2 = \F_2^4$ where $A = \{0,1,2\}$. Every nonzero shift in $\F_2^2$ gives overlap~$2$ for $A$, so the nine shifts in $\F_2^4$ with both components nonzero give overlap $2 \cdot 2 = 4$, the six shifts with one nonzero component give overlap $2 \cdot 3 = 6$, and shifts outside $\F_2^4$ give overlap~$0$.
+\end{itemize}
+By Theorem~\ref{thm:packing}(2), all base events inside each coset of $V$ are pairwise mutually exclusive in every listed case.
+\end{corollary}
+
+When outputs are truncated to a single bit, pairwise-distinct constants cannot be chosen for $m_c > 2$; Section~S-I of the Supplementary Material establishes an exact XOR criterion (Theorem~S-1) governing maximum translation coverage for binary layouts, corroborated by a $32{,}768$-key paired AES-128 experiment.
+
+\section{A 256-Fold Data Reduction for Seven-Round AES-128}
+\label{sec:full7r}
+
+We now apply coset packing and deterministic $36$-bit early joining to the seven-round AES-128 attack of Bao et al.~\cite[Sec.~5]{BGLW26a} under their \texttt{+MC} final-round convention. The complete attack---trail geometry, mutual-exclusion proof, three-branch offline join, online key-recovery routines, verification, and complexity ledger---is presented self-containedly below.
+
+\subsection{Seven-Round Trail and Reference-Anchored Partial \texorpdfstring{$\delta$}{delta}-Sets}
+\label{sec:trail}
+
+The attack decomposes seven-round AES-128 into an initial forward round (Round~$1$ plus $\SB$ of Round~$2$), a four-round distinguisher (Rounds~$2$--$5$), and two backward key-recovery rounds (Rounds~$6$ and~$7$), as illustrated in Fig.~\ref{fig:7r-trail}.
+
+\emph{Input Structures and Reference-Anchored Indexing:} In the online phase, the adversary queries plaintext structures in which diagonal $\mathcal{D}_3 = \{12,1,6,11\}$ takes all $2^{32}$ values while the remaining $12$ plaintext bytes remain fixed. Under $X^1 = P \oplus K_0$, Round-$1$ $\SB$, $\SR$, and $\MC$, diagonal $\mathcal{D}_3$ maps bijectively onto column $\mathcal{C}_3 = \{12,13,14,15\}$ of $W^1$, while columns $\mathcal{C}_0, \mathcal{C}_1, \mathcal{C}_2$ of $W^1$ remain constant across the structure.
+
+Guessing the four bytes $K_0[12,1,6,11]$ allows the adversary to evaluate Round~$1$ on $\mathcal{D}_3$ and partition the $2^{32}$ plaintexts into $2^{24}$ full $\delta$-sets, one per fixed triple $W^1[13,14,15]$, within which $W^1[12]$ sweeps over $\F_2^8$. Guessing one additional byte $K_1[12]$ determines the active byte immediately after Round-$2$ \texttt{SubBytes}:
+\[
+  x := Y^2[12] = S\bigl(W^1[12] \oplus K_1[12]\bigr).
+\]
+Because $S$ is a bijection, $x$ ranges over $\F_2^8$ while all $15$ other bytes of $Y^2$ stay constant. Index a full $\delta$-set by $\mathcal{F} = \{T_x : x \in \F_2^8\}$, where $T_x$ is the unique text with $Y^2[12] = x$. Whereas~\cite{BGLW26a} extracts only the single sequence $(T_i)_{i=0}^{31}$, we iterate over \emph{every} reference base $a \in \F_2^8$ and form the reference-anchored partial $\delta$-set
+\begin{equation}
+\label{eq:anchored-set}
+  \mathcal{P}_a := \bigl(T_{a \oplus i}\bigr)_{i=0}^{31}.
+\end{equation}
+Relative to the reference text $T_a$ ($i = 0$), the $i$-th text $T_{a \oplus i}$ has exact active-byte difference $\Delta Y^2_i[12] = (a \oplus i) \oplus a = i$ and $\Delta Y^2_i[j] = 0$ ($j \neq 12$). Since $\SR$ leaves row~$0$ fixed, $\Delta Z^2_i[12] = i$ with all other bytes zero. Passing linearly through $\MC$ and cancelling the constant round key $K_2$ in differences yields exact Round-$3$ input differences completely independent of both $a$ and $K_2$:
+\begin{equation}
+\label{eq:dx3}
+  \Delta X^3_i[12..15] = \MC(i, 0, 0, 0)^{\!\top} = (2i,\, i,\, i,\, 3i)^{\!\top},
+\end{equation}
+with $\Delta X^3_i[0..11] = 0$. Crucially, because all $256$ texts of $\mathcal{F}$ already belong to the queried $\mathcal{D}_3$ structure, forming all $256$ anchored instances $\mathcal{P}_a$ requires zero additional encryption queries, zero reference tags, and zero extra online working memory when references are processed sequentially.
+
+\emph{Round-5 Observable and MixColumns Cancellation:} At the end of Round~$5$, the distinguisher observes the single-byte XOR of the top two bytes of column~$\mathcal{C}_3$:
+\begin{equation}
+\label{eq:z-obs}
+  z_i := W^5_i[12] \oplus W^5_i[13],
+  \qquad \Delta z_i := z_i \oplus z_0.
+\end{equation}
+Expanding the first two rows of $\MC$ on column~$\mathcal{C}_3$ of $Z^5$ in $\F_{2^8}$ gives
+\begin{align}
+  &W^5[12] \oplus W^5[13] \nonumber \\
+  &\quad = \bigl(2 Z^5[12] \oplus 3 Z^5[13] \oplus Z^5[14] \oplus Z^5[15]\bigr) \nonumber \\
+  &\qquad \oplus \bigl(Z^5[12] \oplus 2 Z^5[13] \oplus 3 Z^5[14] \oplus Z^5[15]\bigr) \nonumber \\
+  &\quad = 3 Z^5[12] \oplus Z^5[13] \oplus 2 Z^5[14]. \label{eq:mc-cancel}
+\end{align}
+The fourth byte $Z^5[15] = Y^5[11] = S(X^5[11])$ cancels identically. Since $X^5[11]$ depends solely on column~$\mathcal{C}_2$ of $W^4$---and thus solely on diagonal $\mathcal{D}_2 = \{8,13,2,7\}$ of $X^4$---the entire diagonal $\mathcal{D}_2$ of $X^4$ decouples from $z_i$. Moreover, because $X^6_i = W^5_i \oplus K_5$, the round key $K_5[12] \oplus K_5[13]$ cancels in differences:
+\[
+  \Delta z_i = \bigl(X^6_i[12] \oplus X^6_0[12]\bigr) \oplus \bigl(X^6_i[13] \oplus X^6_0[13]\bigr),
+\]
+allowing the online phase to compute $\Delta z_i$ directly from backward partial decryption without knowing~$K_5$.
+
+\begin{figure*}[!t]
+\centering
+\begin{tikzpicture}[>=Stealth]
+  \def\xa{0.00}
+  \def\xb{2.86}
+  \def\xc{5.72}
+  \def\xd{8.74}
+  \def\xe{11.54}
+  \def\xf{14.50}
+  \def\yg{0.0}
+
+  \drawaesgrid{y2}{\xa}{\yg}{$Y^2$}
+  \fillaescell{\xa}{\yg}{3}{0}{colTarget}{$i$}
+
+  \drawaesgrid{x3}{\xb}{\yg}{$X^3$}
+  \fillaescell{\xb}{\yg}{3}{0}{colOuter}{$G$}
+  \fillaescell{\xb}{\yg}{3}{1}{colOuter}{$G$}
+  \fillaescell{\xb}{\yg}{3}{2}{colOuter}{$G$}
+  \fillaescell{\xb}{\yg}{3}{3}{colOuter}{$G$}
+
+  \drawaesgrid{x4}{\xc}{\yg}{$X^4$}
+  \fillaescell{\xc}{\yg}{0}{0}{colA}{$A$}
+  \fillaescell{\xc}{\yg}{1}{1}{colA}{$A$}
+  \fillaescell{\xc}{\yg}{2}{2}{colA}{$A$}
+  \fillaescell{\xc}{\yg}{3}{3}{colA}{$A$}
+  \fillaescell{\xc}{\yg}{1}{0}{colB}{$B$}
+  \fillaescell{\xc}{\yg}{2}{1}{colB}{$B$}
+  \fillaescell{\xc}{\yg}{3}{2}{colB}{$B$}
+  \fillaescell{\xc}{\yg}{0}{3}{colB}{$B$}
+  \fillaescell{\xc}{\yg}{3}{0}{colC}{$C$}
+  \fillaescell{\xc}{\yg}{0}{1}{colC}{$C$}
+  \fillaescell{\xc}{\yg}{1}{2}{colC}{$C$}
+  \fillaescell{\xc}{\yg}{2}{3}{colC}{$C$}
+
+  \drawaesgrid{x5}{\xd}{\yg}{$X^5$}
+  \fillaescell{\xd}{\yg}{0}{1}{colA}{$A$}
+  \fillaescell{\xd}{\yg}{1}{2}{colB}{$B$}
+  \fillaescell{\xd}{\yg}{3}{0}{colC}{$C$}
+
+  \drawaesgrid{z5}{\xe}{\yg}{$Z^5$}
+  \fillaescell{\xe}{\yg}{3}{0}{colC}{$C$}
+  \fillaescell{\xe}{\yg}{3}{1}{colA}{$A$}
+  \fillaescell{\xe}{\yg}{3}{2}{colB}{$B$}
+  \fillaescell{\xe}{\yg}{3}{3}{white}{$\times$}
+
+  \drawaesgrid{w5}{\xf}{\yg}{$W^5$}
+  \fillaescell{\xf}{\yg}{3}{0}{colTarget}{$z$}
+  \fillaescell{\xf}{\yg}{3}{1}{colTarget}{$z$}
+
+  \draw[->, thick, gridEdge] (y2-east) -- node[above=1pt, font=\scriptsize] {$\SR,\MC$} node[below=1pt, font=\scriptsize] {$\oplus K_2$} (x3-west);
+  \draw[->, thick, gridEdge] (x3-east) -- node[above=1pt, font=\scriptsize] {$R_3$} node[below=1pt, font=\scriptsize] {$\Delta X^4_i$} (x4-west);
+  \draw[->, thick, gridEdge] (x4-east) -- node[above=1pt, font=\scriptsize] {$\SB,\SR,\MC$} node[below=1pt, font=\scriptsize] {$\oplus K_4$} (x5-west);
+  \draw[->, thick, gridEdge] (x5-east) -- node[above=1pt, font=\scriptsize] {$\SB,\SR$} (z5-west);
+  \draw[->, thick, gridEdge] (z5-east) -- node[above=1pt, font=\scriptsize] {$\MC$} node[below=1pt, font=\scriptsize] {no $Z^5[15]$} (w5-west);
+\end{tikzpicture}
+
+\vspace{2pt}
+\parbox{0.96\textwidth}{\footnotesize (a) Offline four-round distinguisher (Rounds~2--5). Outer parameter $X^3_0[12..15]$ ($2^{32}$, amber) determines $\Delta X^4_i$; Branches $A$ ($\mathcal{D}_0, K_4[1]$), $B$ ($\mathcal{D}_1, K_4[6]$), and $C$ ($\mathcal{D}_3, K_4[12]$) independently produce $A_i, B_i, C_i$ (each $2^{40}$), while $\mathcal{D}_2$ (white) is unused because $Z^5[15]$ ($\times$) cancels in $z_i = W^5_i[12] \oplus W^5_i[13]$.}
+
+\vspace{7pt}
+
+\begin{tikzpicture}[>=Stealth]
+  \def\xa{0.00}
+  \def\xb{2.98}
+  \def\xmid{5.02}
+  \def\xc{5.96}
+  \def\xd{8.82}
+  \def\xe{11.56}
+  \def\xf{14.50}
+  \def\yg{0.0}
+
+  \drawaesgrid{pt}{\xa}{\yg}{$P \oplus K_0$}
+  \fillaescell{\xa}{\yg}{3}{0}{colOuter}{$G$}
+  \fillaescell{\xa}{\yg}{0}{1}{colOuter}{$G$}
+  \fillaescell{\xa}{\yg}{1}{2}{colOuter}{$G$}
+  \fillaescell{\xa}{\yg}{2}{3}{colOuter}{$G$}
+
+  \drawaesgrid{y2o}{\xb}{\yg}{$Y^2$}
+  \fillaescell{\xb}{\yg}{3}{0}{colTarget}{$x$}
+
+  \node[draw=gridEdge, dashed, rounded corners=2pt, fill=boxTitleBg,
+        minimum width=0.98cm, minimum height=1.08cm, align=center,
+        font=\scriptsize] (dist) at (\xmid, 0.54) {4-rd\\Dist.\\(R2--R5)};
+
+  \drawaesgrid{x6}{\xc}{\yg}{$X^6$}
+  \fillaescell{\xc}{\yg}{3}{0}{colC}{$v$}
+  \fillaescell{\xc}{\yg}{3}{1}{colA}{$u$}
+
+  \drawaesgrid{w6h}{\xd}{\yg}{$\What^6 \oplus \Khat_6$}
+  \fillaescell{\xd}{\yg}{2}{1}{colA}{$1$}
+  \fillaescell{\xd}{\yg}{3}{0}{colC}{$2$}
+
+  \drawaesgrid{x7}{\xe}{\yg}{$X^7$}
+  \foreach \r in {0,1,2,3} {
+    \fillaescell{\xe}{\yg}{2}{\r}{colA}{$1$}
+    \fillaescell{\xe}{\yg}{3}{\r}{colC}{$2$}
+  }
+
+  \drawaesgrid{w7h}{\xf}{\yg}{$\What^7 \oplus \Khat_7$}
+  \fillaescell{\xf}{\yg}{2}{0}{colA}{$1$}
+  \fillaescell{\xf}{\yg}{1}{1}{colA}{$1$}
+  \fillaescell{\xf}{\yg}{0}{2}{colA}{$1$}
+  \fillaescell{\xf}{\yg}{3}{3}{colA}{$1$}
+  \fillaescell{\xf}{\yg}{3}{0}{colC}{$2$}
+  \fillaescell{\xf}{\yg}{2}{1}{colC}{$2$}
+  \fillaescell{\xf}{\yg}{1}{2}{colC}{$2$}
+  \fillaescell{\xf}{\yg}{0}{3}{colC}{$2$}
+
+  \draw[->, thick, gridEdge] (pt-east) -- node[above=1pt, font=\scriptsize] {$\SB,\SR,\MC$} node[below=1pt, font=\scriptsize] {$\oplus K_1[12],\SB$} (y2o-west);
+  \draw[->, thick, gridEdge] (y2o-east) -- (dist.west);
+  \draw[->, thick, gridEdge] (dist.east) -- (x6-west);
+  \draw[<-, thick, gridEdge] (x6-east) -- node[above=1pt, font=\scriptsize] {$\SB^{-1}$} node[below=1pt, font=\scriptsize] {$\SR^{-1}$} (w6h-west);
+  \draw[<-, thick, gridEdge] (w6h-east) -- node[above=1pt, font=\scriptsize] {$\MC^{-1}$} (x7-west);
+  \draw[<-, thick, gridEdge] (x7-east) -- node[above=1pt, font=\scriptsize] {$\SB^{-1}$} node[below=1pt, font=\scriptsize] {$\SR^{-1}$} (w7h-west);
+\end{tikzpicture}
+
+\vspace{2pt}
+\parbox{0.96\textwidth}{\footnotesize (b) Online key-recovery trail (Rounds~1, 6, and~7). Forward propagation through $K_0[\mathcal{D}_3]$ (amber~$G$) and $K_1[12]$ forms full $\delta$-sets at $Y^2[12]$ yielding $256$ anchored instances $\mathcal{P}_a$. Backward decryption splits into \texttt{Online1} ($\mathrm{ID}_2 = \{2,5,8,15\}$ and $\Khat_6[9]$, blue~$1$) and \texttt{Online2} ($\mathrm{ID}_3 = \{3,6,9,12\}$ and $\Khat_6[12]$, orange~$2$), joined via $\Delta z_i = u_i \oplus v_i$ and the two AES-128 key-schedule invariants.}
+
+\caption{Seven-round AES-128 (\texttt{+MC}) offline distinguisher and online key-recovery trail.}
+\label{fig:7r-trail}
+\end{figure*}
+
+Because offline enumeration spans all $19$ reference-state parameters of the four-round distinguisher without fixing $Y^2_0[12]$, the same offline table $H$ covers every reference-anchored instance $\mathcal{P}_a$:
+
+\begin{lemma}[Conditional record coverage]
+\label{lem:full7r-coverage}
+Suppose that for a secret key $K$ and some reference $a \in \F_2^8$, the anchored partial $\delta$-set $\mathcal{P}_a = (T_{a \oplus i})_{i=0}^{31}$ satisfies the prescribed offline output constraints and its true internal distinguisher trajectory is retained in $H$. Then, under the correct guesses of $K_0[12,1,6,11]$, $K_1[12]$, $\Khat_7[2,3,5,6,8,9,12,15]$, and $\Khat_6[9,12]$, the \texttt{Online1}/\texttt{Online2} procedures (Algorithm~\ref{alg:online}) reach the corresponding entry in~$H$, and subsequent key reconstruction recovers~$K$.
+\end{lemma}
+
+\begin{IEEEproof}
+For any fixed $a \in \F_2^8$, the Round-$3$ input differences of $\mathcal{P}_a$ are given identically by~\eqref{eq:dx3}, independent of~$a$. The true internal state values $(X^3_0[12..15], X^4_0[\mathcal{D}_0 \cup \mathcal{D}_1 \cup \mathcal{D}_3], K_4[1,6,12])$ attained at the reference text $T_a$ belong to the complete $19$-byte offline parameter domain, and therefore generate the exact output sequence $(\Delta z_1,\dots,\Delta z_{31})$ of $\mathcal{P}_a$. Since the trajectory satisfies the selection constraints and is retained in~$H$, the correct online key bytes reconstruct the identical suffix $(\Delta z_5,\dots,\Delta z_{31})$, producing a match in~$H$ that leads to full-key verification.
+\end{IEEEproof}
+
+\subsection{Deterministic 36-Bit Selection and Mutual Exclusion}
+\label{sec:deterministic-36}
+
+To shrink the offline table from $2^{120}$ to $2^{116}$ records without an independent random-retention coin, we augment the four full-byte Sidon difference constraints $(d_1, d_2, d_3, d_4) = (1, 2, 4, 8)$ with a deterministic $4$-bit constraint requiring the least significant nibble of the fifth difference to vanish:
+\begin{equation}
+\label{eq:36bit-filter}
+  \Delta z_i = d_i \quad (i \in \{1,2,3,4\}), \qquad \low(\Delta z_5) = 0,
+\end{equation}
+where $\low(y) := y \bmod 16$ extracts bits~$0$--$3$ and $\high(y) := \lfloor y/16 \rfloor$ extracts bits~$4$--$7$. Enforcing~\eqref{eq:36bit-filter} both offline and online retains every conforming trajectory deterministically (probability~$1$), with single-event probability $p = 2^{-36}$ in the random-function model. Crucially, adding $\low(\Delta z_5) = 0$ also resolves the exceptional four-difference overlap of Section~\ref{sec:packing}:
+
+\begin{proposition}[Strict coset mutual exclusion under~\eqref{eq:36bit-filter}]
+\label{prop:36bit-exclusion}
+For any function $f : \F_2^8 \to \F_2^8$ and any coset $x_0 \oplus \F_2^3$ of size~$8$, the eight base events defined by~\eqref{eq:36bit-filter} at $a \in x_0 \oplus \F_2^3$ are pairwise mutually exclusive.
+\end{proposition}
+
+\begin{IEEEproof}
+By shifting inputs by $x_0$, assume the coset is $\{0,\dots,7\}$. Pairs of distinct bases inside the same half $\{0,1,2,3\}$ or $\{4,5,6,7\}$ share four inputs among their first five positions and are mutually exclusive by Theorem~\ref{thm:packing}(2).
+
+Consider any of the $16$ cross-half pairs $(a, a') \in \{0,1,2,3\} \times \{4,5,6,7\}$, and write $a' = a \oplus 4 \oplus u$ with $u \in \{0,1,2,3\}$. Both $u$ and $u \oplus 1$ lie in $\{0,1,2,3\}$, so the two shared inputs $x_1 := a \oplus 4 = a' \oplus u$ and $x_2 := a \oplus 5 = a' \oplus (u \oplus 1)$ are constrained under both bases. Under base~$a$, condition~\eqref{eq:36bit-filter} yields
+\[
+  \low\bigl(f(x_2) \oplus f(x_1)\bigr)
+  = \low\bigl(\Delta z_5^{(a)} \oplus d_4\bigr)
+  = 0 \oplus 8 = 8,
+\]
+whose bit~$3$ equals~$1$. Under base~$a'$, however, $f(x_2) \oplus f(x_1) = d_{u \oplus 1} \oplus d_u$ ($d_0 = 0$), which equals $1 \oplus 0 = 1$ for $u \in \{0,1\}$ and $4 \oplus 2 = 6$ for $u \in \{2,3\}$---in every case its bit~$3$ equals~$0$, a contradiction. (An independent SMT check in Z3~\cite{DeMouraB08} confirms unsatisfiability for all $16$ cross-half systems.)
+\end{IEEEproof}
+
+At $D = 2^{36}$ chosen plaintexts, querying $16$ structures from $\mathcal{D}_3$ yields $N_\delta = 16 \cdot 2^{24} = 2^{28}$ full $\delta$-sets and $256 N_\delta = 2^{36}$ anchored instances (expecting $2^{36} \cdot 2^{-36} = 1$ useful event). Partitioning each full $\delta$-set into $32$ cosets of $\F_2^3$ yields $32 N_\delta = 2^{33}$ independent cosets in the random-function model, each hitting with exact probability $8 \cdot 2^{-36} = 2^{-33}$ by Proposition~\ref{prop:36bit-exclusion}. The exact model probability of at least one conforming anchored instance is therefore
+\begin{equation}
+\label{eq:full7r-success}
+\begin{aligned}
+  P_{\mathrm{succ}} &= 1 - \bigl(1 - 2^{-33}\bigr)^{2^{33}} \\
+  &= 0.632120558849971\ldots \approx 1 - e^{-1}.
+\end{aligned}
+\end{equation}
+By comparison, Bao et al.'s $D = 2^{44}$ trade-off tests $2^{36}$ single-reference instances ($p = 2^{-32}$) with an independent $2^{-4}$ retention coin, giving $P_{\mathrm{Bao}} = 1 - (1 - 2^{-36})^{2^{36}} = 0.632120558831234\ldots$. Both achieve $63.21\%$ model success, while our construction uses $256\times$ less data and requires no retention coin.
+
+\subsection{Offline Three-Branch 36-Bit Early Join}
+\label{sec:offline-join}
+
+Filtering out the extra $4$ bits \emph{after} enumerating all $2^{120}$ four-difference records would leave offline work at $2^{117.9}\;\Enc$. Instead, we exploit the exact additive decomposition~\eqref{eq:mc-cancel} to enforce all $36$ bits simultaneously via a direct three-branch early join.
+
+Fix the $4$-byte outer parameter $X^3_0[12..15]$ ($2^{32}$ choices). Using~\eqref{eq:dx3}, evaluating Round~$3$ across $i = 0,\dots,31$ determines all $16$ byte differences $\Delta W^3_i = \Delta X^4_i$. By~\eqref{eq:mc-cancel}, the remaining $15$ byte parameters partition cleanly into three independent $5$-byte branches (each of size $2^{40}$):
+\begin{itemize}[leftmargin=1.2em,itemsep=1.5pt]
+  \item \emph{Branch~$A$:} $(X^4_0[0,5,10,15], K_4[1])$ maps $\mathcal{D}_0$ through Round~$4$ to $W^4_i[1]$ and one Round-$5$ S-box to $Z^5_i[13] = S(W^4_i[1] \oplus K_4[1])$, yielding $A_i := \Delta Z^5_i[13]$.
+  \item \emph{Branch~$B$:} $(X^4_0[4,9,14,3], K_4[6])$ maps $\mathcal{D}_1$ through Round~$4$ to $W^4_i[6]$ and one Round-$5$ S-box to $Z^5_i[14]$, yielding $B_i := 2\,\Delta Z^5_i[14]$.
+  \item \emph{Branch~$C$:} $(X^4_0[12,1,6,11], K_4[12])$ maps $\mathcal{D}_3$ through Round~$4$ to $W^4_i[12]$ and one Round-$5$ S-box to $Z^5_i[12]$, yielding $C_i := 3\,\Delta Z^5_i[12]$.
+\end{itemize}
+By~\eqref{eq:mc-cancel}, $\Delta z_i = A_i \oplus B_i \oplus C_i$ for every $i \in \{1,\dots,31\}$. Hence~\eqref{eq:36bit-filter} holds if and only if the $36$-bit index key $J_C$ of Branch~$C$ matches the $36$-bit probe key $J_{AB}$ formed by $(A, B)$:
+\begin{equation}
+\label{eq:jc-jab}
+\begin{aligned}
+  J_C &:= \bigl(C_1, C_2, C_3, C_4, \low(C_5)\bigr), \\
+  J_{AB} &:= \bigl(d_1 \oplus A_1 \oplus B_1,\dots, d_4 \oplus A_4 \oplus B_4, \\
+         &\qquad\quad \low(A_5 \oplus B_5)\bigr).
+\end{aligned}
+\end{equation}
+Algorithm~\ref{alg:offline} executes this early join: for each of the $2^{32}$ outer values, lists $L_A$, $L_B$, and $L_C$ are built once, $L_C$ is indexed by a direct $36$-bit bucket-head array with linked records (no comparison sorting), and only matching triples $(A, B, C)$ expand the $27$-byte suffix $(\Delta z_5,\dots,\Delta z_{31})$ and write to~$H$. All colliding entries in every bucket are preserved.
+
+\begin{figure*}[!t]
+\refstepcounter{alg}\label{alg:offline}
+\begin{algobox}{Algorithm~\thealg: Offline Three-Branch 36-Bit Early Join for Seven-Round AES-128}
+\footnotesize
+\begin{enumerate}[leftmargin=1.8em,itemsep=1pt,label=\arabic*:]
+  \item Initialize empty Huge table $H \leftarrow \emptyset$; set $(d_1,d_2,d_3,d_4) \leftarrow (1,2,4,8)$.
+  \item \textbf{for all} $2^{32}$ choices of $X^3_0[12..15]$ \textbf{do}
+  \item \quad For $i \in \{0,\dots,31\}$, set $X^3_i[12..15] \leftarrow X^3_0[12..15] \oplus (2i, i, i, 3i)^{\!\top}$ and compute $\Delta X^4_i = \Delta W^3_i$ via Round~$3$ (with $\Delta Y^3_i[0..11] = 0$).
+  \item \quad Initialize empty Medium lists $L_A, L_B$ and direct $36$-bit bucket-indexed list $L_C$.
+  \item \quad \textbf{for all} $2^{40}$ choices of $(X^4_0[0,5,10,15], K_4[1])$ \textbf{do}
+  \item \qquad Compute $A_i = \Delta Z^5_i[13]$ for $i \in \{1,\dots,31\}$; append $(A_1,\dots,A_{31})$ to $L_A$.
+  \item \quad \textbf{for all} $2^{40}$ choices of $(X^4_0[4,9,14,3], K_4[6])$ \textbf{do}
+  \item \qquad Compute $B_i = 2\,\Delta Z^5_i[14]$ for $i \in \{1,\dots,31\}$; append $(B_1,\dots,B_{31})$ to $L_B$.
+  \item \quad \textbf{for all} $2^{40}$ choices of $(X^4_0[12,1,6,11], K_4[12])$ \textbf{do}
+  \item \qquad Compute $C_i = 3\,\Delta Z^5_i[12]$ for $i \in \{1,\dots,31\}$; form $J_C \leftarrow (C_1,C_2,C_3,C_4,\low(C_5))$.
+  \item \qquad Insert $(C_5,\dots,C_{31})$ into bucket $L_C[J_C]$ (linked list preserving all collisions).
+  \item \quad \textbf{for each} record $A \in L_A$ \textbf{do}
+  \item \qquad \textbf{for each} record $B \in L_B$ \textbf{do}
+  \item \qquad\quad $J_{AB} \leftarrow \bigl(d_1\oplus A_1\oplus B_1,\dots,d_4\oplus A_4\oplus B_4,\low(A_5\oplus B_5)\bigr)$.
+  \item \qquad\quad \textbf{for each} record $C \in L_C[J_{AB}]$ \textbf{do} \hfill $\triangleright\;\mathbb{E}[|L_C[J_{AB}]|] = 2^{40-36} = 16$
+  \item \qquad\qquad Compute $\Delta z_i \leftarrow A_i \oplus B_i \oplus C_i$ for $i \in \{5,\dots,31\}$ and store $(\Delta z_5,\dots,\Delta z_{31})$ in $H$.
+  \item \textbf{return} $H$ \hfill $\triangleright\;\mathbb{E}[|H|] = 2^{116}$ entries of $27$ bytes
+\end{enumerate}
+\end{algobox}
+\end{figure*}
+
+\emph{Complete Offline Complexity Ledger:} Let $|L_C[j]|$ denote the occupancy of bucket $j \in \{0,1\}^{36}$ for a fixed outer iteration, so $\sum_j |L_C[j]| = 2^{40}$. Under the query model in which each probe $J_{AB}$ is uniform over $\{0,1\}^{36}$ and independent of the current contents of $L_C$, the expected number of returned $C$ records per probe holds \emph{even if $L_C$ is arbitrarily nonuniform}, without assuming independence across distinct probes:
+\begin{align*}
+  \mathbb{E}[\text{records/probe}]
+  &= \sum_{j \in \{0,1\}^{36}} \Pr[J_{AB} = j]\,|L_C[j]| \\
+  &= 2^{-36} \sum_{j} |L_C[j]| = 16.
+\end{align*}
+By linearity of expectation over all $2^{32} \cdot 2^{40} \cdot 2^{40} = 2^{112}$ probes $(A,B)$, the total number $R$ of returned triples written to $H$ satisfies $\mathbb{E}[R] = 2^{112} \cdot 2^4 = 2^{116}$.
+
+Every branch list is built once per outer iteration using $32 \cdot (4 + 1) = 160$ S-boxes per entry, while outer Round-$3$ propagation uses $32 \cdot 4 = 128$ S-boxes. Hence the exact total offline S-box work is
+\begin{align*}
+  C_{\mathrm{off}}^{\mathrm{S\text{-}box}}
+  &= 2^{32} \cdot \frac{3 \cdot 2^{40} \cdot 32 \cdot 5 + 32 \cdot 4}{112} \\
+  &= 2^{74.0995\dots} \approx 2^{74.10}\;\Enc.
+\end{align*}
+Because S-box work is tiny, non-S-box XOR and loop operations dominate arithmetic and must be accounted transparently. Computing the $27$-byte suffix merge alone at one $32$-byte merge unit ($2^{-4}\;\Enc$) per returned record gives a subtotal of $2^{-4}\mathbb{E}[R] = 2^{112.0}\;\Enc$. To form a conservative complete arithmetic bound covering every phase, we deliberately charge: (i)~exact S-box work $2^{74.10}\;\Enc$; (ii)~one full $\Enc$ per $(A,B)$ pair ($2^{112}\;\Enc$) for $J_{AB}$ and loop overhead; (iii)~two $32$-byte merge units ($2^{-3}\;\Enc$) per returned record ($2^{-3}\mathbb{E}[R] = 2^{113}\;\Enc$) for suffix XORing and record packing; (iv)~one additional $\Enc$ per list entry ($3 \cdot 2^{72}\;\Enc$) for non-S-box setup; and (v)~one $\Enc$ per outer iteration ($2^{32}\;\Enc$). Summing all terms yields
+\begin{align*}
+  \mathbb{E}[C_{\mathrm{off}}]
+  &\le 2^{74.10} + 2^{112} + 2^{-3}\mathbb{E}[R] + 3 \cdot 2^{72} + 2^{32} \\
+  &= 2^{113.5849\dots} < 2^{113.6} < 2^{113.9}\;\Enc.
+\end{align*}
+(These are deliberate accounting overcharges rather than timing measurements.)
+
+For memory and memory accesses, reserving $32$ bytes per record in $L_A, L_B$, and $L_C$---where each $L_C$ record packs the $27$ suffix bytes $(C_5,\dots,C_{31})$ alongside a $5$-byte linked-list index---gives $2^{45}$ bytes per list (Medium tier), while $H$ is Huge. Building $L_A, L_B$, inserting linked records into $L_C$, and clearing the $2^{36}$ bucket heads across all $2^{32}$ outer iterations uses at most $5 \cdot 2^{72} + 2^{68} \le 2^{75}$ Medium accesses. Adding $2^{72}$ reads of $L_A$, $2^{112}$ reads of $L_B$, $2^{112}$ bucket-head probes of $L_C$, and $\mathbb{E}[R] = 2^{116}$ reads of returned $L_C$ records gives
+\begin{align*}
+  \mathbb{E}[M_{\mathrm{Medium}}] &\le 2^{75} + 2^{72} + 2^{113} + \mathbb{E}[R] \\
+  &= 2^{116.1699\dots} < 2^{116.2}, \\
+  \mathbb{E}[M_{\mathrm{Huge}}]   &= \mathbb{E}[R] = 2^{116}, \\
+  \mathbb{E}[M_{\mathrm{off}}]    &= \mathbb{E}[M_{\mathrm{Medium}}] + \mathbb{E}[M_{\mathrm{Huge}}] \\
+  &\le 2^{117.0874\dots} < 2^{117.1}.
+\end{align*}
+Finally, reserving $27$ bytes per entry in $H$, $32$ bytes per entry in $L_A, L_B, L_C$, and $2^{36}$ states for the bucket-head array yields expected packed memory
+\begin{align*}
+  \mathbb{E}[\mathrm{Mem}]
+  &\le \frac{27}{16}\,\mathbb{E}[R] + 3 \cdot 2^{40} \cdot \frac{32}{16} + 2^{36} \\
+  &= 2^{116.7548\dots} < 2^{116.8}\;\text{states}.
+\end{align*}
+The $27/16$ factor follows the exact payload-only state-equivalent convention of Bao et al.~\cite[Sec.~5.2]{BGLW26a} (omitting hash-table index overhead in both attacks; adding $1\;\text{B}$/entry shifts both bounds symmetrically by $+0.052$ bits, to $2^{116.81}$ states). Moreover, because $\low(\Delta z_5) = 0$ is fixed, each stored suffix carries only $26.5$ unconstrained bytes ($212$ bits), so even with $1\;\text{B}$/entry index overhead ($27.5\;\text{B}$/entry), packed memory remains $(27.5/16)\cdot 2^{116} \approx 2^{116.781} < 2^{116.8}$ states. Thus the deterministic $36$-bit early join preserves the memory budget while eliminating both the random retention coin and any hidden late-filtering pass.
+
+\subsection{Online Key Recovery, Verification, and Scope}
+\label{sec:online-recovery}
+
+In the AES-128 key schedule, every round key column $c \in \{1,2,3\}$ at round $r \ge 1$ satisfies $K_r[\mathcal{C}_c] = K_{r-1}[\mathcal{C}_c] \oplus K_r[\mathcal{C}_{c-1}]$. Because $\MC^{-1}$ acts column-wise and is $\F_2$-linear, the same relation holds on equivalent round keys $\Khat_r = \MC^{-1}(K_r)$. Specializing to $r = 7$ at column~$2$ (row~$1$, byte~$9$) and column~$3$ (row~$0$, byte~$12$) yields the two linear invariants exploited in the online nested join~\cite[Sec.~5.3]{BGLW26a}:
+\begin{equation}
+\label{eq:ks-relations}
+  \Khat_7[9] = \Khat_6[9] \oplus \Khat_7[5],
+  \qquad
+  \Khat_7[8] = \Khat_7[12] \oplus \Khat_6[12].
+\end{equation}
+Algorithm~\ref{alg:online} details the complete reference-anchored online procedure (\texttt{Online}, \texttt{Online1}, and \texttt{Online2}). For each queried structure ($16$ structures at $D = 2^{36}$~CP) and each guess of $(K_0[12,1,6,11], K_1[12])$, we form all $2^{24}$ full $\delta$-sets and iterate sequentially over all $256$ reference bases $a \in \F_2^8$, executing \texttt{Online1} and \texttt{Online2} on each anchored instance $\mathcal{P}_a$.
+
+\begin{figure*}[!t]
+\refstepcounter{alg}\label{alg:online}
+\begin{algobox}{Algorithm~\thealg: Reference-Anchored Online Key Recovery for Seven-Round AES-128 (\texttt{+MC})}
+\footnotesize
+\textbf{Function} \texttt{Online}$(H)$: \hfill $(d_1,d_2,d_3,d_4) = (1,2,4,8)$
+\begin{enumerate}[leftmargin=1.8em,itemsep=0.6pt,topsep=1.5pt,label=\arabic*:]
+  \item \textbf{for each} of the $16$ plaintext structures $\mathcal{S} \subset \mathcal{D}_3$ ($2^{32}$ plaintexts each, total $D = 2^{36}$~CP) \textbf{do}
+  \item \quad Query ciphertexts $C = E_K(P)$ for all $P \in \mathcal{S}$; compute $\What^7 = \MC^{-1}(C)$ and store $(P, \What^7)$ in $Q$.
+  \item \quad \textbf{for all} $2^{40}$ guesses of $(K_0[12,1,6,11], K_1[12])$ \textbf{do}
+  \item \qquad Partition $Q$ into $2^{24}$ full $\delta$-sets $\mathcal{F} = \{T_x : x \in \F_2^8\}$ indexed by $x = Y^2[12] = S(W^1[12]\oplus K_1[12])$.
+  \item \qquad \textbf{for each} full $\delta$-set $\mathcal{F}$ and \textbf{each} reference base $a \in \F_2^8$ \textbf{do} \hfill $\triangleright\;2^{32}/\text{structure},\; 2^{36}\text{ across }16\text{ structures}$
+  \item \qquad\quad Form $\mathcal{P}_a \leftarrow (T_{a \oplus i})_{i=0}^{31}$; call $S \leftarrow \texttt{Online1}(\mathcal{P}_a)$ and $K \leftarrow \texttt{Online2}(H, \mathcal{P}_a, S)$.
+  \item \qquad\quad \textbf{if} $K \neq \bot$ \textbf{then return} $K$.
+  \item \textbf{return} $\bot$.
+\end{enumerate}
+
+\vspace{2pt}
+\textbf{Function} \texttt{Online1}$(\mathcal{P}_a)$:
+\begin{enumerate}[leftmargin=1.8em,itemsep=0.6pt,topsep=1.5pt,label=\arabic*:]
+  \item Initialize empty Medium table $S \leftarrow \emptyset$.
+  \item \textbf{for all} $2^{32}$ guesses of $\Khat_7[2,5,8,15]$ \textbf{do}
+  \item \quad For $i \in \{0,\dots,4\}$, partially decrypt $\What^7_i[2,5,8,15] \to X^7_i[8..11] \to \What^6_i[9]$. \hfill $\triangleright\;5\cdot 4 = 20$ S-boxes
+  \item \quad \textbf{for all} $2^8$ guesses of $\Khat_6[9]$ \textbf{do}
+  \item \qquad For $i \in \{0,\dots,4\}$, compute $X^6_i[13] \leftarrow S^{-1}(\What^6_i[9] \oplus \Khat_6[9])$. \hfill $\triangleright\;5$ S-boxes
+  \item \qquad Compute $u_i \leftarrow X^6_i[13] \oplus X^6_0[13]$ ($i \in \{1,\dots,4\}$), $k \leftarrow \Khat_7[8]$, and $\ell \leftarrow \Khat_6[9] \oplus \Khat_7[5]$.
+  \item \qquad Store $(\Khat_7[2,5,8,15], \Khat_6[9], \ell, X^6_0[13])$ in $S[u_1,u_2,u_3,u_4,k]$. \hfill $\triangleright\;2^{40}$ entries, $1$/bucket on avg.
+  \item \textbf{return} $S$.
+\end{enumerate}
+
+\vspace{2pt}
+\textbf{Function} \texttt{Online2}$(H, \mathcal{P}_a, S)$:
+\begin{enumerate}[leftmargin=1.8em,itemsep=0.6pt,topsep=1.5pt,label=\arabic*:]
+  \item \textbf{for all} $2^{32}$ guesses of $\Khat_7[3,6,9,12]$ \textbf{do}
+  \item \quad For $i \in \{0,\dots,4\}$, partially decrypt $\What^7_i[3,6,9,12] \to X^7_i[12..15] \to \What^6_i[12]$. \hfill $\triangleright\;5\cdot 4 = 20$ S-boxes
+  \item \quad \textbf{for all} $2^8$ guesses of $\Khat_6[12]$ \textbf{do}
+  \item \qquad For $i \in \{0,\dots,4\}$, compute $X^6_i[12] \leftarrow S^{-1}(\What^6_i[12] \oplus \Khat_6[12])$. \hfill $\triangleright\;5$ S-boxes
+  \item \qquad Compute $v_i \leftarrow X^6_i[12] \oplus X^6_0[12]$ ($i \in \{1,\dots,4\}$), $k' \leftarrow \Khat_7[12] \oplus \Khat_6[12]$, and $\ell' \leftarrow \Khat_7[9]$.
+  \item \qquad \textbf{for each} entry $(\Khat_7[2,5,8,15], \Khat_6[9], \ell, X^6_0[13]) \in S[v_1\oplus d_1,\, v_2\oplus d_2,\, v_3\oplus d_3,\, v_4\oplus d_4,\, k']$ \textbf{do}
+  \item \qquad\quad \textbf{if} $\ell \neq \ell'$ \textbf{then continue}. \hfill $\triangleright\;$8-bit filter via~\eqref{eq:ks-relations}; $2^{32}$ survivors
+  \item \qquad\quad Decrypt text $i = 5$ to obtain $\Delta z_5 = (X^6_5[12]\oplus X^6_0[12]) \oplus (X^6_5[13]\oplus X^6_0[13])$.
+  \item \qquad\quad \textbf{if} $\low(\Delta z_5) \neq 0$ \textbf{then continue}. \hfill $\triangleright\;$4-bit early filter; $2^{28}$ survivors
+  \item \qquad\quad Decrypt texts $i \in \{6,\dots,31\}$ to compute $\Delta z_i$ and probe $H[\Delta z_5,\dots,\Delta z_{31}]$.
+  \item \qquad\quad \textbf{if} a match occurs in $H$ \textbf{then}
+  \item \qquad\qquad \textbf{for all} $2^{64}$ choices of the remaining eight bytes $\Khat_7[0,1,4,7,10,11,13,14]$ \textbf{do}
+  \item \qquad\qquad\quad Compute $K_7 \leftarrow \MC(\Khat_7)$, invert the AES-128 key schedule to $K_0$, verify consistency with guessed $(K_0[12,1,6,11], K_1[12], \Khat_6[9,12])$, and test encryption on known $(P,C)$ pairs.
+  \item \qquad\qquad\quad \textbf{if} verified \textbf{then return} $K_0$.
+  \item \textbf{return} $\bot$.
+\end{enumerate}
+\end{algobox}
+\end{figure*}
+
+\emph{Online Complexity, False Matches, and Final Verification:} Across all $16$ structures we process $16 \cdot 2^{24} \cdot 256 = 2^{36}$ anchored instances---matching the instance count of Bao et al.'s $D = 2^{44}$ trade-off. Accounting for every step of Algorithm~\ref{alg:online} across all $2^{40}$ guesses of $(K_0[12,1,6,11], K_1[12])$ yields:
+\begin{itemize}[leftmargin=1.2em,itemsep=1.5pt]
+  \item \emph{Forward partitioning:} Evaluating Round~$1$ and $Y^2[12]$ ($5$ S-boxes per text) on all $2^{32}$ texts per structure once per key guess costs $16 \cdot 2^{40} \cdot 2^{32} \cdot 5 / 112 \approx 2^{71.51}\;\Enc$ (after which each $256$-text $\delta$-set $\mathcal{F}$ fits in $4\;\text{KiB}$ of cache while iterating over all $256$ references; even recomputing $32 \cdot 5$ S-boxes per anchored instance as in~\cite[Sec.~5.4]{BGLW26a} costs only $2^{76.51}\;\Enc$).
+  \item \emph{\texttt{Online1} and \texttt{Online2} lookup:} Across all $2^{36} \cdot 2^{40} = 2^{76}$ invocations, each half evaluates $2^{32}\cdot 20$ Round-$7$ S-boxes in the outer $\Khat_7$ loop and $2^{40}\cdot 5$ Round-$6$ S-boxes in the inner $\Khat_6$ loop, costing $2^{76}\cdot (2^{32}\cdot 20 + 2^{40}\cdot 5)/112 \approx 2^{111.54}\;\Enc$ per half.
+  \item \emph{Suffix decryption:} The $5$-byte lookup in $S$ and the $8$-bit filter $\ell = \ell'$ leave $2^{36}\cdot 2^{40}\cdot 2^{32} = 2^{108}$ pre-nibble candidates. Decrypting text $i = 5$ on both branches ($5$ S-boxes per branch, reusing stored $X^6_0[13]$ from $S$ and current $X^6_0[12]$) costs $2^{108}\cdot 10/112 \approx 2^{104.51}\;\Enc$, and Line~9's filter $\low(\Delta z_5) = 0$ leaves $2^{104}$ survivors; decrypting the remaining $26$ texts $i \in \{6,\dots,31\}$ ($26 \cdot 10$ S-boxes) costs $2^{104}\cdot 260/112 \approx 2^{105.22}\;\Enc$, for a combined suffix cost of $2^{105.91}\;\Enc$ (versus $2^{109.27}\;\Enc$ without early nibble abort).
+  \item \emph{Final verification:} $2^8 \cdot 2^{64} = 2^{72}\;\Enc$ (derived below).
+\end{itemize}
+Summing all phases yields $2^{71.51} + 2^{111.54} + 2^{111.54} + 2^{105.91} + 2^{72} = 2^{112.55}\;\Enc < 2^{112.7}\;\Enc$ (matching the rounded $2^{112.7}\;\Enc$ of~\cite[Sec.~5.4]{BGLW26a}, which evaluates to $2^{112.68}\;\Enc$ without early nibble abort). Because references are processed sequentially, online working memory comprises only $2^{32}$ states ($2^{36}$ bytes, Medium tier) for one structure $Q$ and $2^{40}$ entries for $S$ ($7$ payload bytes including $X^6_0[13]$, plus $5$-byte linked-list and bucket-head indices, totaling $17 \cdot 2^{40} \approx 2^{44.09} < 2^{45}$ bytes, Medium tier), both negligible alongside $H$. Online memory accesses comprise $2^{116}$ writes in \texttt{Online1} plus $2^{116}$ reads in \texttt{Online2}---giving $2^{117}$ Medium MAs to $S$ (plus $2^{76}$ Medium accesses to $Q$)---and $2^{104}$ Huge MAs to $H$ after Line~9's early filter (versus $2^{108}$ Huge MAs before it).
+
+Under the wrong-key uniformity assumption, the expected number of full-width false matches in $H$ among the $2^{108}$ pre-nibble survivors can be counted in two equivalent ways:
+\begin{itemize}[leftmargin=1.2em,itemsep=1.5pt]
+  \item \emph{Pre-nibble view:} $2^{108}$ candidates compared against $2^{116}$ entries in $H$ across the full $216$-bit suffix $(\Delta z_5,\dots,\Delta z_{31})$ give $2^{116} \cdot 2^{108} \cdot 2^{-216} = 2^8$ expected false matches.
+  \item \emph{Post-nibble view:} Filtering online by $\low(\Delta z_5) = 0$ at Line~9 reduces candidates probing $H$ to $2^{104}$, compared across the remaining $212$ unconstrained bits $(\high(\Delta z_5), \Delta z_6,\dots,\Delta z_{31})$, giving $2^{116} \cdot 2^{104} \cdot 2^{-212} = 2^8$ expected false matches.
+\end{itemize}
+(In the post-nibble view, enforcing $\low(\Delta z_5) = 0$ at Line~9 of \texttt{Online2} is essential: comparing only $212$ bits without this $4$-bit online filter would yield $2^{12}$ false matches.)
+
+Each match in $H$ fixes $\Khat_7[2,3,5,6,8,9,12,15]$. Enumerating the eight missing bytes $\Khat_7[0,1,4,7,10,11,13,14]$ ($2^{64}$ completions per match), computing $K_7 = \MC(\Khat_7)$, inverting the AES-128 key schedule to $K_0$, checking consistency with $(K_0[12,1,6,11], K_1[12], \Khat_6[9,12])$, and testing encryption on known $(P,C)$ pairs costs an expected $2^8 \cdot 2^{64} = 2^{72}\;\Enc$, completely dominated by the online phase. Even before counting the $40$-bit consistency filter ($\Khat_6[9,12]$ already agreeing via~\eqref{eq:ks-relations}), on a single $128$-bit pair the expected number of falsely accepted wrong keys is at most $2^{72 - 128} = 2^{-56}$ (two pairs give $\le 2^{-184}$), while the true key is never rejected.
+
+\emph{Unthinned $D = 2^{32}$ Variant:} Retaining the four-difference table $H$ of size $2^{120}$ with Sidon targets $(1,2,4,8)$ without applying $\low(\Delta z_5) = 0$, a single plaintext structure from $\mathcal{D}_3$ ($D = 2^{32}$~CP) yields $2^{24}$ full $\delta$-sets and $2^{32}$ anchored instances. By~\eqref{eq:p_raw_mc4}, the exact model hit probability is $P_{\mathrm{raw}} \approx 0.6321205153$, requiring neither random retention nor deterministic thinning. This variant inherits the pre-trade-off costs of~\cite[Sec.~5]{BGLW26a}---$2^{108.7}$ online~$\Enc$, $2^{117.9}$ offline~$\Enc$, $2^{121}$ offline Huge MA, and $2^{120.8}$ state equivalents of memory---while reducing chosen plaintexts by $256\times$ relative to their $2^{40}$-CP base point.
+
+\emph{Model Assumptions and Scope:} While Algorithms~\ref{alg:offline} and~\ref{alg:online} are specified for actual seven-round AES-128, our success-probability, false-match, and offline expected-cost analyses rely on three standard idealizations of DS-MitM cryptanalysis: (i)~the distinguisher output function $x \mapsto z(x)$ of each full $\delta$-set behaves as an independent uniform random function; (ii)~every wrong online key candidate surviving earlier filters produces a signature uniform on the remaining signature space and independent of $H$; and (iii)~each offline probe $J_{AB}$ is uniform over $\{0,1\}^{36}$ and independent of the current contents of $L_C$ (so returned-record counts, memory, and memory accesses hold in expectation without requiring independence across distinct probes). Because building a $2^{116}$-record table is computationally infeasible, these bounds establish complexity in the idealized DS-MitM model rather than an unconditional distribution theorem for every fixed AES-128 key.
+
+\emph{Targeted Implementation Checks:} To rule out algebraic, byte-indexing, or key-schedule errors in the seven-round specification, we validated Algorithms~\ref{alg:offline} and~\ref{alg:online} directly against a black-box seven-round AES-128 (\texttt{+MC}) oracle via three checks:
+\begin{itemize}[leftmargin=1.2em,itemsep=1.5pt]
+  \item \emph{All-reference reduced-domain execution:} Across four random $128$-bit keys and all $256$ reference anchorings per full $\delta$-set ($1{,}024$ anchored instances under exact $Y^2[12]$-indexing),~\eqref{eq:dx3} held identically on all $32{,}768$ texts. Fixing $(d_1,\dots,d_4)$ to each instance's prefix differences while leaving $\low(\Delta z_5)$ unconstrained yielded $78$ conforming and $946$ non-conforming instances. Running Algorithms~\ref{alg:offline} and~\ref{alg:online} verbatim on reduced key and state slices recovered the exact $128$-bit master key $K_0$ on all $78$ conforming instances, rejected all $946$ non-conforming instances at Line~9 before suffix decryption, and accepted zero wrong keys.
+  \item \emph{Concrete full-byte $36$-bit fixed-target hit:} An offline search on the standard NIST FIPS-197 Appendix~B test key located a concrete full-byte hit satisfying~\eqref{eq:36bit-filter} under exact $Y^2[12]$-indexing in structure~\texttt{0x29} (\texttt{w1\_const\,=\,0xd2bfcb}) at reference $a = 36$ ($\Delta z_5 = \mathtt{e0}$, with all seven remaining coset mates in $\{32,\dots,39\}$ failing~\eqref{eq:36bit-filter}); \nolinkurl{verify_alg1_alg2_verbatim.c} independently evaluates all $256$ references of that $\delta$-set against a black-box seven-round oracle, confirms unique coset membership within $\{32,\dots,39\}$, recovers $K_0$ uniquely at $a = 36$, and cleanly isolates the true $K_1[12]$ across $16$ online guesses with zero wrong keys accepted. Separately, the auxiliary CUDA search \nolinkurl{gpu_fixedhit_search.cu} (\nolinkurl{found_hit.inc}) demonstrates full-byte $36$-bit fixed-target search on an independent key (\texttt{0x31+7i}, $a = 71$, under $X^2[12]$-indexing), with CPU replay verification in \nolinkurl{fixedhit_gpu_replay.c} and \nolinkurl{fixedhit_earlyjoin.c}.
+  \item \emph{Standalone key-schedule inversion and trial encryption:} Testing $K_7 = \MC(\Khat_7) \to K_0$ inversion and two-pair trial encryption on $100{,}000$ random valid keys and $100{,}000$ invalid candidates recovered all $100{,}000$ valid keys and rejected all $100{,}000$ invalid keys.
+\end{itemize}
+
+\section{Empirical Verification}
+\label{sec:experiments}
+
+We complement our theoretical analysis with two families of empirical measurements: local-hit verification on reduced-round AES (four and five rounds, full $128$-bit block), and end-to-end full-key recovery on scaled five- and six-round four-bit Small-AES. Complete tables, protocols, and statistical diagnostics appear in the accompanying Supplementary Material (Sections~S-I--S-III).
+
+\subsection{Local-Hit Verification on Four- and Five-Round AES}
+\label{sec:aes-local}
+
+Theorem~\ref{thm:packing} predicts a sharp contrast between packed asymmetric/Sidon constants and symmetric all-zero constants at the exact same expected raw-hit count. On four-round AES-128 with four $4$-bit value constraints ($m_c = 4$, $s = 4$, $D = 2^{16}$ plaintexts per key, $1$ expected raw hit), the random-function model predicts $22.12\%$ of keys hitting under identical constants ($c_i = 0$) versus $63.21\%$ under distinct constants ($c_i = i$), a gain of $+41.09$ percentage points~(pp). Across two independent $1{,}000$-key samples, identical labels yielded $984$ raw hits distributed over only $223$ keys ($22.30\%$), whereas distinct labels yielded $994$ raw hits distributed over $636$ keys ($63.60\%$)---an observed increase of $+41.30$~pp ($95\%$ Newcombe CI $[37.25, 45.13]$~pp~\cite{Newcombe98}).
+
+Extending this evaluation across twelve configurations spanning four- and five-round AES-128, AES-192, and AES-256 (Table~S-I in the Supplementary Material), all seven packed value, Sidon-difference, and APN--Sidon configurations recorded \emph{zero} multi-hit cosets and variance-to-mean ratios tightly clustered around $1.000$ ($0.99975$--$1.00343$), with six of seven pointwise $95\%$ Wilson intervals~\cite{Wilson27} containing the finite-model rate ($\approx 63.21\%$). By contrast, every symmetric all-zero control suffered heavy coset collisions ($48$--$271$ multi-hit cosets) and variance-to-mean ratios up to $4.00$.
+
+The sole exploratory packed row whose Wilson interval missed $63.21\%$ was four-round AES-128 chosen-ciphertext ($m_c = 5$, $4$-bit Sidon differences), giving $342/500 = 68.40\%$ (exact binomial $p = 0.0159$; $p = 0.111$ after Bonferroni correction across the seven packed rows). To test this directly, we executed a preregistered confirmatory run on $8{,}192$ fresh random keys ($4{,}096$ $\delta$-sets per key). Exactly $5{,}128/8{,}192$ keys hit ($62.60\%$), yielding an exact $95\%$ Clopper--Pearson interval $[61.54\%, 63.65\%]$~\cite{CP34} wholly inside the prespecified $[61.21\%, 65.21\%]$ equivalence band around $p_0 = 63.21\%$, confirming that the exploratory elevation was sampling noise. Similarly, a prespecified $32{,}768$-key paired test of the single-bit XOR layout criterion (Theorem~S-1, Supplementary Material Section~S-I) measured a $+15.70$~pp hit-rate increase ($95\%$ CI $[14.80, 16.61]$~pp) closely matching the $+15.26$~pp model prediction.
+
+\subsection{Full Key Recovery on Four-Bit Small-AES}
+\label{sec:smallaes}
+
+To test coset packing inside an end-to-end key-recovery pipeline---including offline table construction, online partial decryption, full-width signature matching, false-match filtering, and master-key verification---we implemented complete attacks on five- and six-round four-bit Small-AES ($\mathrm{SR}(5,4,4,4)$ and $\mathrm{SR}(6,4,4,4)$) using the published Cid--Murphy--Robshaw (CMR) S-box~\cite{CMR05}, cyclic AES \texttt{RotWord}, and a final \texttt{MixColumns}. Both layouts wrap a common three-round distinguisher parameterized by $9$ nibbles ($36$ bits), using a $0{+}3{+}2$ configuration in five rounds and prepending one forward diagonal round ($1{+}3{+}2$) in six rounds so that $m_c$ nibble value constraints yield $|H| \approx 2^{36 - 4m_c}$ records and $b = 4(16 - m_c)$-bit signatures (complete specifications, \texttt{PRE}/\texttt{POST} definitions, and the Round-$1$ hyperplane derivation appear in Section~S-III of the Supplementary Material).
+
+At equal data budget $D = 2^{16}$ chosen plaintexts ($M = 16$ texts per $\delta$-set), we compare \textbf{Packed} (all $16$ reference translates per set, value targets $(0,1,2,3)$, $48$-bit signature, $1{,}048{,}111$ offline table records) against the scaled single-reference comparator \textbf{Bao-A1} (one translate, value targets $(0,0,0)$, $52$-bit signature, $16{,}765{,}536$ records). In five rounds, we additionally include \textbf{Bao-A2} (one translate, value targets $(0,0,0,0)$, $1{,}049{,}708$ records), which receives $16\times$ larger data ($D = 2^{20}$) to match Packed's four-constraint table size. Table~\ref{tab:smallaes} reports all four experimental series. Across every trial of all four series, per-trial indicators for raw hits, correct table reads, and full $64$-bit key recovery agreed identically, and no trial ever accepted a wrong key.
+
+\begin{table}[!t]
+\centering
+\caption{End-to-End Full-Key Recovery and Full-Width False-Match Ratios on Four-Bit Small-AES with the CMR S-Box ($M = 16$). \texttt{POST/model} Is Observed Post-Selection False Matches Over the $2^{-b}$ Expectation; \texttt{POST/PRE} Compares Rates After vs.\ Before Selection.}
+\label{tab:smallaes}
+\scriptsize
+\setlength{\tabcolsep}{3.6pt}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{@{}l r r r r@{}}
+\toprule
+Method & Recov. & Post FM & \texttt{POST/mod.} & \texttt{POST/PRE} \\
+\midrule
+\multicolumn{5}{@{}l}{\textit{5 rounds, 50,000 distinct keys}}\\
+Packed ($D{=}2^{16}$) & 31,550 & 3,082 & 0.9867 & 0.8599 \\
+Bao-A1 ($D{=}2^{16}$) & 31,556 & 3,023 & 0.9681 & 1.0497 \\
+Bao-A2 ($D{=}2^{20}$) & 31,495 & 3,135 & 1.0021 & 0.9946 \\
+\addlinespace[2.5pt]
+\multicolumn{5}{@{}l}{\textit{5 rounds, 20 fixed keys $\times$ 2,500 disjoint structures/key}}\\
+Packed ($D{=}2^{16}$) & 31,729 & 3,127 & 1.0011 & 0.9580 \\
+Bao-A1 ($D{=}2^{16}$) & 31,555 & 3,080 & 0.9863 & 1.2031 \\
+Bao-A2 ($D{=}2^{20}$) & 31,572 & 3,184 & 1.0178 & 0.9803 \\
+\addlinespace[2.5pt]
+\multicolumn{5}{@{}l}{\textit{6 rounds, 16 distinct keys}}\\
+Packed ($D{=}2^{16}$) & 12 & 65,438 & 0.9989 & 1.0079 \\
+Bao-A1 ($D{=}2^{16}$) & 13 & 64,973 & 0.9921 & 0.9992 \\
+\addlinespace[2.5pt]
+\multicolumn{5}{@{}l}{\textit{6 rounds, 1 fixed key $\times$ 16 disjoint structures}}\\
+Packed ($D{=}2^{16}$) & 12 & 64,872 & 0.9903 & 1.0021 \\
+Bao-A1 ($D{=}2^{16}$) & 10 & 65,333 & 0.9976 & 1.0312 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\emph{Equivalence at Equal Data and Sixteen-Fold Data Parity:} Across the $50{,}000$ distinct five-round keys, Packed recovered $31{,}550$ keys ($63.100\%$) and Bao-A1 recovered $31{,}556$ keys ($63.112\%$), while using a $16\times$ smaller offline table. The paired difference was $-0.012$~pp ($90\%$ CI $[-0.513, +0.489]$~pp; $95\%$ CI $[-0.609, +0.585]$~pp), establishing equivalence of mean recovery rates within the prespecified $\pm 2$~pp margin via two one-sided tests (TOST, $p = 3.48 \times 10^{-11}$~\cite{Schuirmann87}). Against Bao-A2 ($16\times$ more data to reach the same table size), Packed differed by $+0.110$~pp ($95\%$ CI $[-0.486, +0.706]$~pp).
+
+\emph{Fixed-Key Repeated Structures and Round-1 Hyperplane Averaging:} In the five-round repeated-structure series ($20$ distinct keys $\times$ $2{,}500$ disjoint structures per key), key-level paired Student $t$ intervals ($19$ df) again confirmed equivalence: Packed minus Bao-A1 was $+0.348$~pp ($95\%$ CI $[-0.261, +0.957]$~pp, per-key differences spanning $-2.72$ to $+2.76$~pp) and Packed minus Bao-A2 was $+0.314$~pp ($95\%$ CI $[-0.467, +1.095]$~pp).
+
+More interestingly, the repeated-structure data revealed a subtle structural difference between single-reference and coset-packed sampling under a fixed key. With a single reference translate per $\delta$-set, fixing the secret key restricts the active Round-$2$ input column to a single affine hyperplane. Consistent with this restriction, Bao-A2's per-key recovery counts across the $20$ keys exhibited statistically significant overdispersion relative to a common Bernoulli rate ($\chi^2 = 43.603$, $19$ df, $p = 0.0011$). Counting the exact number of qualifying configurations on each key's Round-$1$ hyperplane and converting the resulting expected hit count $\lambda$ to a recovery prediction via $1 - e^{-\lambda}$ yields key-specific predictions ranging from $62.28\%$ to $64.43\%$ that correlate strongly with the observed Bao-A2 recovery rates ($r = 0.8013$; Pearson goodness-of-fit statistic $19.314$ with zero fitted parameters). Because Packed sweeps over all $16$ reference translates per set, it averages across all $16$ affine hyperplanes automatically.
+
+\emph{Six-Round Recovery and False-Match Behavior:} Adding an outer forward round in $\mathrm{SR}(6,4,4,4)$ increases the search to $2^{40}$ post-selection candidate tuples per trial. Both Packed and Bao-A1 cleanly recovered full $64$-bit keys on the distinct-key ($12/16$ vs.\ $13/16$) and single-fixed-key ($12/16$ vs.\ $10/16$) series, rejecting all $130{,}411$ and $130{,}205$ false matches respectively. Across all four series, post-selection false-match rates aligned closely with the $2^{-b}$ random-function expectation (\texttt{POST/model} $\in [0.9681, 1.0178]$), and in six rounds \texttt{POST/PRE} stayed tightly centered around~$1.00$ ($95\%$ bootstrap CIs~\cite{Efron79} $[0.9660, 1.0546]$ and $[0.9659, 1.0391]$ in the distinct-key series; see Supplementary Material Section~S-III). Naturally, these four-bit experiments validate the structural mechanism at scaled parameters rather than directly estimating recovery probabilities for full $128$-bit AES.
+
+\section{Conclusion and Open Problems}
+\label{sec:conclusion}
+
+We have shown that exploiting all $256$ reference-anchored partial $\delta$-sets inside already-queried plaintext structures---paired with Sidon difference targets and a deterministic $4$-bit early-join constraint---cuts the chosen-plaintext complexity of the state-of-the-art practical-data ($D \le 2^{48}$) seven-round AES-128 DS-MitM attack by a factor of $256$ in the idealized model: from $2^{44}$ to $2^{36}$ chosen plaintexts at below $2^{112.7}$ online~$\Enc$, conservative offline arithmetic below $2^{113.9}\;\Enc$, and expected memory below $2^{116.8}$ states, without relying on random table retention. Without thinning, the same principle reduces data from $2^{40}$ to $2^{32}$ chosen plaintexts at $2^{108.7}$ online and $2^{117.9}$ offline~$\Enc$. General coset mutual-exclusion theorems and extensive experiments on reduced-round AES and Small-AES confirm the underlying probabilistic and algebraic mechanisms.
+
+Several natural questions remain open. First, can one prove rigorous uniformity (or bounded discrepancy) for the actual AES-induced offline probes $J_{AB}$ and post-selection full-width signatures under fixed secret keys? Second, how effectively does deterministic coset packing combine with multi-round key-bridging and nested joins on other AES-like block ciphers? Third, exploring whether the Round-$1$ hyperplane averaging observed in Small-AES extends to byte-oriented AES under fixed keys offers an intriguing avenue for future cryptanalytic analysis.
+
+\section*{Acknowledgment}
+The authors acknowledge the use of AI-assisted tools for software implementation, verification scripting, and editorial polishing; the authors independently reviewed all proofs, calculations, and experimental logs and bear full responsibility for the contents of this paper. Complete verification scripts, frozen datasets, Docker containers, and an interactive visualizer are archived at \url{https://github.com/drhl/aes-coset-packing}.
+
+\IEEEtriggeratref{24}
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

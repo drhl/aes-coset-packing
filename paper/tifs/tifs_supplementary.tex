@@ -1,0 +1,151 @@
+\documentclass[journal]{IEEEtran}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts,amsthm,mathtools}
+\usepackage{booktabs,multirow,array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage{hyperref}
+
+\definecolor{linknavy}{HTML}{1B3B6F}
+\definecolor{citegreen}{HTML}{1E5631}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=linknavy,
+  citecolor=citegreen,
+  urlcolor=linknavy,
+  pdftitle={Supplementary Material: Coset Packing for Seven-Round AES-128},
+  pdfauthor={Michal Glet, Kamil Kaczynski, Ricardo Pontaza},
+  pdfsubject={IEEE Transactions on Information Forensics and Security -- Supplementary Material}
+}
+
+\newtheorem{theorem}{Theorem}
+\renewcommand{\thetheorem}{S-\arabic{theorem}}
+\renewcommand{\thesection}{S-\Roman{section}}
+\renewcommand{\thetable}{S-\Roman{table}}
+\renewcommand{\theequation}{S-\arabic{equation}}
+
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\MC}{\mathrm{MC}}
+\newcommand{\Khat}{\hat{K}}
+
+\begin{document}
+
+\title{Supplementary Material for ``Coset Packing for Seven-Round AES-128: A 256-Fold Data Reduction in the Idealized DS-MitM Model''}
+
+\author{Micha\l{}~Glet, Kamil~Kaczy\'nski, and~Ricardo~Pontaza}
+
+\markboth{SUPPLEMENTARY MATERIAL -- SUBMITTED TO IEEE TRANSACTIONS ON INFORMATION FORENSICS AND SECURITY}%
+{Glet \MakeLowercase{\textit{et al.}}: Coset Packing for Seven-Round AES-128 (Supplementary Material)}
+
+\maketitle
+
+\noindent This supplementary document accompanies the manuscript \emph{``Coset Packing for Seven-Round AES-128: A 256-Fold Data Reduction in the Idealized DS-MitM Model.''} It provides the exact XOR criterion and proof for binary label placement (Section~\ref{sec:supp-xor}), the complete twelve-configuration reduced-round AES local-hit table and confirmatory chosen-ciphertext protocol (Section~\ref{sec:supp-local}), and the full Small-AES implementation specification, Round-$1$ affine hyperplane derivation, and bootstrap/TOST statistical details (Section~\ref{sec:supp-smallaes}). All binary-layout, chosen-ciphertext, and Small-AES implementations were cross-checked against independent reference builds across platforms (CPU, GPU, and Python) with exact agreement on test vectors and frozen trial outputs, archived at \url{https://github.com/drhl/aes-coset-packing}.
+
+\section{An XOR Criterion for Binary Label Placement}
+\label{sec:supp-xor}
+
+When constraints are imposed on a single output bit (for instance, by projecting byte labels onto their least significant bit), distinctness of all constants is impossible and the hit probability depends on the geometry of the label positions. Let $V = \F_2^d$ index the positions of a binary word of length $n = 2^d$. A \emph{layout} specifies the required bits at all positions except a single unspecified coordinate $h \in V$. A binary word is \emph{covered} if at least one of its XOR translations agrees with every specified bit---an instance of the group action on partial assignments studied by Chakraborty~\cite[Sec.~2.1]{Chak11}. The following theorem characterizes exact coverage for layouts of Hamming weight three.
+
+\begin{theorem}[Three ones and one unspecified position]
+\label{thm:supp-xor-layout}
+Fix $n = 2^d$ with $d \ge 3$ and $h \in V = \F_2^d$. Place ones at three distinct positions $a,b,c \in V \setminus \{h\}$ and zeros at all other positions in $V \setminus \{h\}$. Among all $2^n$ binary words, the XOR translations of the layout cover exactly $5n/4$ words if $a \oplus b \oplus c = h$, and exactly $2n$ words otherwise. Hence maximum coverage is attained if and only if $a \oplus b \oplus c \neq h$.
+\end{theorem}
+
+\begin{IEEEproof}
+The layout admits two completions of length $n$, with supports $T = \{a,b,c\}$ and $Q = T \cup \{h\}$. Because $|T| = 3 \neq 4 = |Q|$, the translation orbits of $T$ and $Q$ are disjoint. Every nonzero translation $x \mapsto x \oplus t$ partitions $V$ into pairs $\{x, x \oplus t\}$ and therefore cannot fix the odd-sized set $T$, so $T$ has $n$ distinct translates.
+
+For the even-sized set $Q$, a nonzero translation by $t$ fixes $Q$ if and only if $Q = \{u, u \oplus t, v, v \oplus t\}$ for some $u,v \in V$, which forces the XOR of the four elements of $Q$ to vanish, i.e., $a \oplus b \oplus c = h$. Conversely, whenever $a \oplus b \oplus c = h$, the shifted set $Q \oplus h = \{0, a \oplus h, b \oplus h, (a \oplus h) \oplus (b \oplus h)\}$ is a two-dimensional subspace of $V$; its four elements form the exact stabilizer of $Q$, yielding $n/4$ distinct translates. Otherwise the stabilizer is trivial and $Q$ has $n$ distinct translates. Summing the two disjoint orbit sizes yields $5n/4$ when $a \oplus b \oplus c = h$ and $2n$ otherwise. Since $n \ge 8$, for any fixed distinct $a, b \in V \setminus \{h\}$ there always exists $c \in V \setminus \{h, a, b, h \oplus a \oplus b\}$, so the maximum coverage $2n$ is always attainable.
+\end{IEEEproof}
+
+To test Theorem~\ref{thm:supp-xor-layout} on AES-128, set $V = \{0,\dots,7\}$ and $h = 7$. The indexed baseline $B$ is the low-bit projection of $c_i = i$ ($i \in \{0,\dots,6\}$), placing ones at $\{1,3,5\}$; since $1 \oplus 3 \oplus 5 = 7 = h$, $B$ covers only $10$ of the $256$ eight-bit words. An optimal layout $O$ places the same three ones at $\{0,1,2\}$ ($0 \oplus 1 \oplus 2 = 3 \neq 7$) and covers $16$ words. Across the $32$ disjoint cosets of a full $\delta$-set under independent uniform output bits, both layouts produce $256 \cdot 2^{-7} = 2$ expected raw hits, yet their probabilities of at least one hit differ substantially:
+\begin{align*}
+  P_B &= 1 - \left(\frac{246}{256}\right)^{32} \approx 0.720588, \\
+  P_O &= 1 - \left(\frac{240}{256}\right)^{32} \approx 0.873211,
+\end{align*}
+predicting a gain of $\Delta_0 = P_O - P_B = 15.26$ percentage points~(pp). Among all $\binom{7}{3} = 35$ triples in $\{0,\dots,6\}$, exactly $\binom{7}{2}/3 = 7$ satisfy $a \oplus b \oplus c = 7$ while $28$ are optimal; choosing a triple uniformly at random for the whole $\delta$-set yields $(7P_B + 28P_O)/35 \approx 0.842687$, so $O$ gains $3.05$~pp over a uniform triple as well.
+
+We evaluated this prediction in a prespecified paired experiment over $32{,}768$ fresh random AES-128 keys. For each key, we drew $15$ random passive plaintext bytes and evaluated both layouts on the identical $256$-text $\delta$-set (varying plaintext byte~$0$) through initial key addition and four full rounds (\texttt{+MC}), observing the least significant bit of output byte~$0$ at all $256$ reference translates. Both layouts hit on $20{,}376$ keys, only $O$ on $8{,}262$, only $B$ on $3{,}116$, and neither on $1{,}014$. Thus $B$ hit on $23{,}492$ keys ($71.69\%$, $64{,}876$ raw hits or $1.980$/key) and $O$ hit on $28{,}638$ keys ($87.40\%$, $65{,}486$ raw hits or $1.998$/key). The paired gain was $(8{,}262 - 3{,}116)/32{,}768 = 15.70$~pp ($0.44$~pp above $\Delta_0$). Subtracting opposite endpoints of two-sided $97.5\%$ Clopper--Pearson intervals~\cite{CP34} for the discordant cell probabilities yields a conservative $95\%$ Bonferroni interval of $[14.80, 16.61]$~pp, lying entirely inside the prespecified tolerance band $\Delta_0 \pm 2\text{ pp} = [13.26, 17.26]$~pp.
+
+\section{Extended Local-Hit Tables and Chosen-Ciphertext Confirmation}
+\label{sec:supp-local}
+
+For the four-bit value-label contrast ($m_c = 4$, $S = \{0,1,2,3\}$, $s = 4$, $p = 2^{-16}$), a hit under identical constants ($c_i = 0$) constrains the same four outputs for every base in the coset, giving coset hit probability $p$, whereas distinct constants ($c_i = i$) yield pairwise-exclusive base events by Theorem~1 of the main paper and coset hit probability $4p$. Across $N_\delta = 256$ sets ($D = 2^{16}$ plaintexts, $16{,}384$ cosets), both designs produce $1$ expected raw hit per key, while the random-function model predicts
+\begin{align*}
+  P_{\mathrm{identical}} &= 1 - (1 - 2^{-16})^{16384} \approx 0.221201, \\
+  P_{\mathrm{distinct}}  &= 1 - (1 - 2^{-14})^{16384} \approx 0.632132,
+\end{align*}
+a difference of $41.09$~pp. On two independent $1{,}000$-key samples of four-round AES-128, identical labels produced $984$ raw hits ($0.984$/key) across $223$ keys ($22.30\%$) while distinct labels produced $994$ raw hits ($0.994$/key) across $636$ keys ($63.60\%$), an empirical increase of $41.30$~pp (pointwise $95\%$ Newcombe interval without continuity correction $[37.25, 45.13]$~pp~\cite{Newcombe98}).
+
+Table~\ref{tab:supp-packing} reports all twelve four- and five-round AES local-hit configurations evaluated across AES-128, AES-192, and AES-256. Each key contributes a single indicator for at least one hit across $N_\delta = 1/(256p)$ $\delta$-sets, using $4$-bit output projections for $m_c \in \{4,5\}$ (with maximal Sidon target vector $D_4 = (0,1,2,4,8,15)$, whose $\binom{6}{2}=15$ pairwise XORs exhaust $\F_2^4 \setminus \{0\}$) and full $8$-bit outputs for $m_c = 3$ (with APN--Sidon labels from Corollary~1 of the main paper). Across all seven packed configurations, zero cosets ever record multiple hits and the variance-to-mean ratio remains tightly concentrated near~$1.000$. By contrast, every symmetric all-zero control exhibits multi-hit cosets and variance-to-mean ratios between $1.21$ and $4.00$; even in the five-value control where the Wilson interval overlaps $63.21\%$, $48$ cosets experience simultaneous hits, directly violating coset mutual exclusion.
+
+\begin{table*}[!t]
+\centering
+\caption{Fraction of Single-Key Trials Yielding at Least One Local Hit in Four- and Five-Round AES. Pointwise $95\%$ Wilson Confidence Intervals~\cite{Wilson27}, Multi-Hit Coset Counts, and Per-$\delta$-Set Variance-to-Mean Ratios Are Reported.}
+\label{tab:supp-packing}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}l l r r c r r@{}}
+\toprule
+Configuration (width, $s$) & Targets & Keys Hit & Emp.\ Rate & 95\% Wilson CI & Multi-hit cosets & $\mathrm{Var}/\mathrm{Mean}$ \\
+\midrule
+4r AES-128 Val $m_c=4$ (16b, $s=4$) & \textbf{Asym} ($c_i=i$) & \textbf{636 / 1000} & \textbf{63.60\%} & \textbf{[60.57\%, 66.52\%]} & \textbf{0} & \textbf{1.00014} \\
+4r AES-128 Val $m_c=4$ (16b, $s=4$) & Sym ($c_i=0$) & 223 / 1000 & 22.30\% & [19.83\%, 24.98\%] & 246 & 3.99616 \\
+\addlinespace[2pt]
+4r AES-128 Val $m_c=5$ (20b, $s=8$) & \textbf{Asym} ($c_i=i$) & \textbf{332 / 500} & \textbf{66.40\%} & \textbf{[62.15\%, 70.40\%]} & \textbf{0} & \textbf{0.99975} \\
+4r AES-128 Val $m_c=5$ (20b, $s=8$) & Sym ($c_i=0$) & 298 / 500 & 59.60\% & [55.24\%, 63.81\%] & 48 & 1.20744 \\
+4r AES-192 Val $m_c=5$ (20b, $s=8$) & \textbf{Asym} ($c_i=i$) & \textbf{329 / 500} & \textbf{65.80\%} & \textbf{[61.54\%, 69.82\%]} & \textbf{0} & \textbf{0.99975} \\
+\addlinespace[2pt]
+5r AES-256 Diff $m_c=5$ (20b, $s=8$) & \textbf{Sidon} $D_4$ & \textbf{320 / 500} & \textbf{64.00\%} & \textbf{[59.70\%, 68.09\%]} & \textbf{0} & \textbf{0.99975} \\
+5r AES-128 Diff $m_c=5$ (20b, $s=8$) & \textbf{Sidon} $D_4$ & \textbf{311 / 500} & \textbf{62.20\%} & \textbf{[57.87\%, 66.34\%]} & \textbf{0} & \textbf{0.99976} \\
+5r AES-128 Diff $m_c=5$ (20b, $s=8$) & Sym ($d_i=0$) & 212 / 500 & 42.40\% & [38.14\%, 46.77\%] & 271 & 1.99974 \\
+\addlinespace[2pt]
+4r AES-128 CC $m_c=5$ (20b, $s=8$) & \textbf{Sidon} $D_4$ & \textbf{342 / 500} & \textbf{68.40\%} & \textbf{[64.20\%, 72.32\%]} & \textbf{0} & \textbf{1.00343} \\
+4r AES-128 CC $m_c=5$ (20b, $s=8$) & Sym ($d_i=0$) & 219 / 500 & 43.80\% & [39.51\%, 48.18\%] & 270 & 1.99974 \\
+\addlinespace[2pt]
+5r AES-128 Diff $m_c=3$ (24b, $s=4$) & \textbf{APN-Sidon} & \textbf{159 / 256} & \textbf{62.11\%} & \textbf{[56.03\%, 67.83\%]} & \textbf{0} & \textbf{0.99998} \\
+5r AES-128 Diff $m_c=3$ (24b, $s=4$) & Sym ($d_i=0$) & 55 / 256 & 21.48\% & [16.89\%, 26.92\%] & 61 & 3.99999 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\emph{Confirmatory Chosen-Ciphertext Protocol:} In the exploratory four-round AES-128 chosen-ciphertext row of Table~\ref{tab:supp-packing}, $342/500$ keys hit ($68.40\%$, $95\%$ Wilson CI $[64.20\%, 72.32\%]$), giving a two-sided exact binomial $p$-value of $0.0159$ against the finite-model rate $p_0 = 1 - (1 - 2^{-17})^{131072} \approx 0.632122$ ($p = 0.111$ after Bonferroni adjustment over the seven packed rows). To test whether this elevation reflected a cipher bias or sampling noise, we preregistered a fresh confirmatory sample of $8{,}192$ keys ($4{,}096$ $\delta$-sets per key, with generator seeds frozen prior to evaluation). The decision rule required the two-sided equal-tailed $95\%$ Clopper--Pearson interval~\cite{CP34} to fall wholly inside $[p_0 - 0.02, p_0 + 0.02] = [61.2122\%, 65.2122\%]$ (corresponding to $5{,}102$--$5{,}257$ hitting keys, the exact count range whose entire two-sided $95\%$ Clopper--Pearson interval $[L, U]$ lies inside that band, corresponding to point rates $62.28\%$--$64.17\%$). The confirmatory run observed $5{,}128/8{,}192$ hits ($62.60\%$, $0.615$~pp below $p_0$), with exact $95\%$ CI $[61.5394\%, 63.6469\%]$, comfortably inside the acceptance band and well below the exploratory estimate.
+
+\section{Small-AES Implementation and Statistical Methodology}
+\label{sec:supp-smallaes}
+
+All four Small-AES series in Section~V-B of the main paper instantiate the four-bit cipher $\mathrm{SR}(r,4,4,4)$ ($4 \times 4$ state of $4$-bit nibbles over $\F_{16} \cong \F_2[x]/(x^4+x+1)$, $64$-bit block and key) with the published Cid--Murphy--Robshaw (CMR) S-box~\cite{CMR05}, cyclic AES \texttt{RotWord} in the key schedule, and a final \texttt{MixColumns}. (Section~2.3 of~\cite{CMR05} specifies cyclic word rotation whereas Appendix~A lists the last column in reversed order; we use cyclic rotation and verified all $16$ S-box entries and both published single-cell test vectors.)
+
+\emph{Attack Layouts, Offline Parameter Space, and False-Match Definitions:} We evaluate two attack layouts built around a common three-round distinguisher mapping a single active input nibble to a single output nibble:
+\begin{itemize}[leftmargin=1.2em,itemsep=1.5pt]
+  \item \emph{Five-round ($0{+}3{+}2$) layout:} Each $\delta$-set varies plaintext nibble $P[0]$ over all $M = 16$ values while holding the other $15$ nibbles fixed ($D = 2^{16}$ plaintexts give $4{,}096$ $\delta$-sets; Bao-A2 uses $D = 2^{20}$ or $65{,}536$ sets). The three-round distinguisher (Rounds~$1$--$3$, from $X^1[0]$ to $W^3[0]$) is parameterized by $9$ nibbles ($36$ bits) at the reference text: $X^1_0[0]$, column $X^2_0[0..3]$, and diagonal $X^3_0[0,5,10,15]$. Two backward rounds (Rounds~$4$--$5$) guess the $6$ nibbles $(\Khat_5[0,7,10,13], \Khat_4[0], K_3[0])$ to decrypt $W^3_i[0]$.
+  \item \emph{Six-round ($1{+}3{+}2$) layout:} Prepends Round~$1$ before the identical three-round distinguisher (now Rounds~$2$--$4$, from $W^1[0]$ to $W^4[0]$, where $W^1[0]$ differs from $X^2[0]$ by the constant $K_1[0]$ absorbed into $X^2_0[0]$) and two backward rounds (Rounds~$5$--$6$). A single diagonal structure in $\mathcal{D}_0 = \{0,5,10,15\}$ ($D = 2^{16}$ plaintexts) is partitioned under all $2^{16}$ guesses of $K_0[\mathcal{D}_0]$ into $2^{12} = 4{,}096$ $\delta$-sets, followed by the $6$-nibble ($2^{24}$) backward guess $(\Khat_6[0,7,10,13], \Khat_5[0], K_4[0])$, yielding $2^{40}$ post-selection wrong-key candidates per trial under both methods (since $2^{16}\cdot 2^{12}\cdot 16\cdot 2^{24}\cdot 2^{-16} = 2^{16}\cdot 2^{12}\cdot 1\cdot 2^{24}\cdot 2^{-12} = 2^{40}$).
+\end{itemize}
+Imposing $m_c$ nibble value constraints on the first $m_c$ distinguisher outputs reduces the $36$-bit offline parameter space to $|H| \approx 2^{36 - 4m_c}$ records, with remaining signature width $b = 4(16 - m_c)$ bits. Specifically, \textbf{Packed} uses all $16$ reference translates per $\delta$-set with $m_c = 4$ pairwise-distinct value targets $(0,1,2,3)$, $12$ signature nibbles ($b = 48$ bits), and $|H| = 1{,}048{,}111 \approx 2^{20}$ records; \textbf{Bao-A1} uses one translate ($x_0 = 0$) with $m_c = 3$ targets $(0,0,0)$, $13$ signature nibbles ($b = 52$ bits), and $|H| = 16{,}765{,}536 \approx 2^{24}$ records; and \textbf{Bao-A2} (five rounds, $D = 2^{20}$) uses one translate ($x_0 = 0$) with $m_c = 4$ targets $(0,0,0,0)$, $b = 48$ bits, and $|H| = 1{,}049{,}708 \approx 2^{20}$ records. To test whether online filtering biases subsequent signature matches, \texttt{PRE} evaluates uniformly sampled wrong online key tuples directly against $H$ \emph{prior} to the $m_c$-nibble selection filter, whereas \texttt{POST} counts full-width $H$ matches among wrong key tuples that \emph{survive} the $m_c$-nibble online selection filter. Across all four series, per-trial indicators for raw hits, correct record reads, and full $64$-bit master-key recovery agreed identically, with zero accepted wrong keys.
+
+\emph{Round-1 Affine Hyperplane Effect:} In the five-round ($0{+}3{+}2$) layout under a fixed key $K$ and reference index $x_0 \in \F_{16}$, Round~$1$ satisfies $X^2[0..3](x_0) = \MC(Z^1[0..3](x_0)) \oplus K_1[0..3]$ with $Z^1[0](x_0) = S(x_0 \oplus K_0[0])$. Applying row~$0$ of $\MC^{-1}$ yields the exact linear invariant
+\[
+  \bigl\langle (\mathtt{E}, \mathtt{B}, \mathtt{D}, \mathtt{9}),\, X^2[0..3](x_0) \bigr\rangle
+  = S(x_0 \oplus K_0[0]) \oplus \Khat_1[0],
+\]
+so fixing $x_0 = 0$ (as in Bao-A2) confines $X^2[0..3](0)$ to a single key-dependent $12$-bit hyperplane and induces slight key-to-key rate variation across $(K_0[0],\, S(K_0[0]) \oplus \Khat_1[0])$ slices; by contrast, $16$-translate packing sweeps $S(x_0 \oplus K_0[0]) \oplus \Khat_1[0]$ bijectively over all $16$ hyperplanes.
+
+\emph{Bootstrap and Equivalence Intervals:} In the five-round distinct-key series ($50{,}000$ keys), the mean recovery difference Packed minus Bao-A1 ($-0.012$~pp) was evaluated via two one-sided tests (TOST)~\cite{Schuirmann87} at equivalence margin $\pm 2$~pp, yielding $90\%$ CI $[-0.513, +0.489]$~pp, $95\%$ CI $[-0.609, +0.585]$~pp, and $p = 3.48 \times 10^{-11}$; $23{,}230$ keys were recovered by exactly one of the two methods. For the $20$-key repeated-structure series ($2{,}500$ disjoint structures per key), the mean paired difference across keys was evaluated using a two-sided Student $t$ interval on the $20$ per-key differences ($19$ df).
+
+False-match ratios \texttt{POST/model} (observed post-selection false matches divided by expected count at rate $2^{-b}$) and \texttt{POST/PRE} (ratio of wrong-candidate match rates after vs.\ before selection) were accompanied by pointwise $95\%$ percentile intervals from $2{,}000$ bootstrap replicates~\cite{Efron79}, resampling paired trials at the key level in distinct-key series, at the structure level in the single-fixed-key six-round series, and at the row level for the $20$-key false-match ratios (without multiplicity adjustment):
+\begin{itemize}[leftmargin=1.2em,itemsep=1.5pt]
+  \item In the five-round distinct-key series, Packed recorded $3{,}082$ post-selection false matches against $3{,}123.61$ expected, while the smaller pre-selection sample recorded $224$ against $195.23$ expected, giving $\texttt{POST/PRE} = 0.8599$ ($95\%$ CI $[0.7554, 0.9964]$).
+  \item In the six-round distinct-key series ($16$ keys, $2^{40}$ post-selection candidate tuples per trial), both methods recovered $10$ keys, Packed alone recovered $2$, Bao-A1 alone recovered $3$, and both failed on $1$; all $130{,}411$ false matches were rejected, with full-width \texttt{POST/PRE} $95\%$ CIs $[0.9660, 1.0546]$ (Packed) and $[0.9659, 1.0391]$ (Bao-A1).
+  \item In the six-round single-key series ($16$ disjoint structures), paired recovery counts were $(8, 4, 2, 2)$ (both, Packed only, Bao-A1 only, neither), and all $130{,}205$ false matches were rejected. Packed recorded $64{,}872$ post-selection false matches against $65{,}507.04$ expected, yielding $\texttt{POST/model} = 0.9903$ ($95\%$ CI $[0.9834, 0.9977]$) and $\texttt{POST/PRE} = 1.0021$ ($95\%$ CI $[0.9691, 1.0377]$), indicating a roughly $1\%$ deficit relative to $2^{-b}$ both before and after selection on that fixed key.
+\end{itemize}
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

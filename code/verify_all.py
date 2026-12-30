@@ -78,7 +78,9 @@ def verify_paired():
     need(set(pinned) == {"protocol.md", "prepare_forward.py", "measure.c", "exp17_forward.h",
                          "analyze.py", "collect_paired.py"}, "Review measurement files")
     historical = {}
-    for line in (ROOT / "provenance_records.sha256").read_text("ascii").splitlines():
+    for line in (DATA / "historical_pre_redaction_hashes.txt").read_text("ascii").splitlines():
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
         value, name = line.split("  ", 1)
         path = (ROOT / name).resolve()
         need(re.fullmatch("[a-f0-9]{64}", value) and name not in historical
@@ -162,6 +164,24 @@ def check_costs():
     need("2^{116} \\cdot 2^{104} \\cdot 2^{-212} = 2^8" in paper
          and "2^{116} \\cdot 2^{108} \\cdot 2^{-216} = 2^8" in paper,
          "Both false-match accountings, including probe reduction, are required")
+    need("BGLW26b" in paper and "github.com/drhl/aes-coset-packing" in paper
+         and "upon request" not in paper,
+         "Preprint must cite BGLW26b and link directly to the public repository")
+    tifs_path = ROOT / "paper/tifs/tifs_main.tex"
+    need(tifs_path.is_file(), "Missing synced IEEE TIFS manuscript paper/tifs/tifs_main.tex")
+    tifs_paper = tifs_path.read_text(encoding="utf-8")
+    tifs_abstract = re.search(r"\\begin\{abstract\}(.*?)\\end\{abstract\}", tifs_paper, re.DOTALL)
+    need(tifs_abstract is not None, "Missing abstract in paper/tifs/tifs_main.tex")
+    tifs_abs_text = tifs_abstract.group(1)
+    need("2^{113.9}" in tifs_abs_text and "2^{112.7}" in tifs_abs_text
+         and "2^{112.0}" not in tifs_abs_text and "\\cite" not in tifs_abs_text,
+         "IEEE TIFS abstract must use conservative bounds and omit \\cite commands")
+    need("< 2^{113.6} < 2^{113.9}" in tifs_paper
+         and "2^{116} \\cdot 2^{104} \\cdot 2^{-212} = 2^8" in tifs_paper
+         and "2^{116} \\cdot 2^{108} \\cdot 2^{-216} = 2^8" in tifs_paper
+         and "BGLW26b" in tifs_paper
+         and "github.com/drhl/aes-coset-packing" in tifs_paper,
+         "IEEE TIFS manuscript consistency check failed")
     proof = (ATTACK_VERIF / "PROOF.md").read_text(encoding="utf-8")
     need("verify_offline_ledger.py" in proof, "Proof must reference the offline ledger checker")
     verbatim_log = (ATTACK_VERIF / "logs/verify_alg1_alg2_verbatim.log").read_text(encoding="utf-8")
@@ -211,8 +231,10 @@ def main():
     listed = {p.relative_to(ROOT).as_posix() for p in ROOT.rglob("*")
               if p.is_file() and ".git" not in p.relative_to(ROOT).parts}
     need(listed == set(hashes) | {"SHA256SUMS"}, "Extract into a clean directory; files differ from manifest")
-    need([f for f in hashes if f.endswith(".pdf")] == ["paper/aes-7r-128.pdf"], "Submission PDF count")
-    print(f"SHA-256: all {len(hashes)} release members, including the single combined PDF.")
+    need(sorted(f for f in hashes if f.endswith(".pdf"))
+         == ["paper/aes-7r-128.pdf", "paper/tifs/tifs_main.pdf", "paper/tifs/tifs_supplementary.pdf"],
+         "Submission PDF count")
+    print(f"SHA-256: all {len(hashes)} release members, including the synced preprint and IEEE TIFS PDFs.")
     check_xor()
     exp3 = (DATA / "raw/exp3_256translate_packing.log").read_text(encoding="utf-8")
     need("Constants: ASYMMETRIC c_i = i (distinct)" in exp3, "Indexed-label comparator provenance")

@@ -1,3 +1,7 @@
+# Archival pre-redaction SHA-256 digests (prior to hostname sanitization).
+# These digests preserve historical receipt links referenced by
+# data/paired_labels_4r/freeze.json and data/paired_labels_4r/run_receipt.json.
+# They are NOT current-file digests; run `sha256sum -c SHA256SUMS` for the current release.
 585540b81b6b0db827d66edd32bda7244f21a843fc208e14f19eb4a42f2044ea  data/cmr-series/exp19_cmr_5r_50k.log
 084a6aee91ec37cdd53dc882614556cf6e9c452f8dee91d4a29dddf9e74d93e0  data/cmr-series/exp19_cmr_5r_50k_python_audit.log
 a9ac0773f69771ec1ed0d423cd9df74c0c201c0d0bcfbe0085f7dc8314872392  data/cmr-series/exp20_cmr_6r_16keys.log

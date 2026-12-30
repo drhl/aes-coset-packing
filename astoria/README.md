@@ -1,6 +1,6 @@
 # ASTORIA / Dual-GPU Extended CUDA Experiments (`astoria/`)
 
-This directory contains the large-scale CUDA measurement sources used for the end-to-end four-bit Small-AES (`SR(5,4,4,4)` and `SR(6,4,4,4)`) full-key recovery campaigns reported in Section 5.2 and Appendix A.4 of the paper. All implementations use the published Cid–Murphy–Robshaw (CMR) S-box, cyclic AES `RotWord`, and a final `MixColumns` (64-bit block and key; these are scaled Small-AES experiments, not full 128-bit AES).
+This directory contains the large-scale CUDA measurement sources used for the end-to-end four-bit Small-AES (`SR(5,4,4,4)` and `SR(6,4,4,4)`) full-key recovery campaigns reported in Section 5.2 and Appendix A.3 of the preprint (Section V-B and Supplementary Section S-III of the IEEE TIFS submission). All implementations use the published Cid–Murphy–Robshaw (CMR) S-box, cyclic AES `RotWord`, and a final `MixColumns` (64-bit block and key; these are scaled Small-AES experiments, not full 128-bit AES).
 
 The archived per-trial CSVs, run logs, and independent Python audit logs produced by these runs are stored under `../data/cmr-series/`.
 
@@ -8,11 +8,11 @@ The archived per-trial CSVs, run logs, and independent Python audit logs produce
 
 ## Overview of GPU Sources
 
-| Source | Target | Scientific Role | Archived Outputs (`data/`) |
+| Source | Target | Scientific Role | Archived Outputs (`data/` & `code/`) |
 | :--- | :--- | :--- | :--- |
 | `exp19_cmr_5r_gpu.cu` | 5-round Small-AES `SR(5,4,4,4)` | Dual-GPU full-key recovery for 50,000 distinct keys (`exp19`) and 20 fixed keys × 2,500 disjoint structures (`exp21a`), comparing **Packed** ($D=2^{16}$), **Bao-A1** ($D=2^{16}$), and **Bao-A2** ($D=2^{20}$). | `data/cmr-series/exp19_cmr_5r_50k*`, `data/cmr-series/exp21a_cmr_5r_fixedkey*` |
 | `exp20_cmr_6r_gpu.cu` | 6-round Small-AES `SR(6,4,4,4)` | Dual-GPU full-key recovery with outer forward round ($2^{40}$ post-selection candidates/trial) for 16 distinct keys (`exp20`) and 1 fixed key × 16 structures (`exp21b`). | `data/cmr-series/exp20_cmr_6r_16keys*`, `data/cmr-series/exp21b_cmr_6r_fixedkey*` |
-| `../code/attack_verification/gpu_fixedhit_search.cu` | 7-round AES-128 (`+MC`) | Full-byte 36-bit fixed-target search locating the concrete NIST FIPS-197 hit at $a = 36$ (`0x24`, $\Delta z_5 = \mathtt{e0}$). | `code/attack_verification/found_hit.inc`, `code/attack_verification/logs/gpu_fixedhit_search.log` |
+| `../code/attack_verification/gpu_fixedhit_search.cu` | 7-round AES-128 (`+MC`) | Auxiliary full-byte 36-bit fixed-target CUDA search on an independent test key (`0x31+7i`, $a = 71$, using $X^2[12]$-indexing), verified by CPU replay in `fixedhit_gpu_replay.c` and `fixedhit_earlyjoin.c`. *(Distinct from the NIST FIPS-197 Appendix B concrete hit at $a = 36$, $\Delta z_5 = \mathtt{e0}$, under exact $Y^2[12]$-indexing, which is independently verified in `../code/attack_verification/verify_alg1_alg2_verbatim.c`.)* | `code/attack_verification/found_hit.inc`, `code/attack_verification/logs/gpu_fixedhit_search.log`, `code/attack_verification/logs/fixedhit_gpu_replay.log`, `code/attack_verification/logs/fixedhit_earlyjoin.log` |
 
 ---
 

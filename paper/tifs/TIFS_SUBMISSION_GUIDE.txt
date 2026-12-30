@@ -1,0 +1,47 @@
+===============================================================================
+IEEE TRANSACTIONS ON INFORMATION FORENSICS AND SECURITY (TIFS)
+SUBMISSION PACKAGE & PORTAL METADATA
+Target: https://ieee.atyponrex.com/journal/tifs-ieee (IEEE Author Portal)
+===============================================================================
+
+FILES TO UPLOAD:
+  1. Main Manuscript PDF      : tifs_main.pdf  (double-column IEEEtran, <= 13 pp.)
+  2. Supplementary Material   : tifs_supplementary.pdf (uploaded as "Multimedia /
+                                Supplementary Material" PDF for review & Xplore)
+  3. LaTeX Source Archive     : ieee_tifs_source.zip (tifs_main.tex,
+                                tifs_supplementary.tex, references.bib)
+
+TITLE:
+Coset Packing for Seven-Round AES-128: A 256-Fold Data Reduction in the Idealized DS-MitM Model
+
+AUTHORS:
+  1. Michał Glet       | Military University of Technology, Warsaw, Poland
+                       | michal.glet@wat.edu.pl (Corresponding Author)
+  2. Kamil Kaczyński   | Military University of Technology, Warsaw, Poland
+                       | kamil.kaczynski@wat.edu.pl
+  3. Ricardo Pontaza   | Technology Innovation Institute (TII), Abu Dhabi, UAE
+                       | ricardo.pontaza@tii.ae | ORCID: 0000-0002-5858-8180
+
+INDEX TERMS / KEYWORDS:
+Advanced Encryption Standard (AES), coset packing, cryptanalysis, Demirci-Selcuk meet-in-the-middle, Sidon sets, Small-AES
+
+RECOMMENDED EDICS (verify exact code in the TIFS Author Portal dropdown):
+  Primary: Cryptography / Cryptographic Primitives and Cryptanalysis (Symmetric-Key)
+  Secondary: Information Security / Security Analysis and Verification
+
+ABSTRACT (paste into IEEE Author Portal):
+Demirci-Selcuk meet-in-the-middle (DS-MitM) attacks remain the strongest single-key cryptanalysis against round-reduced AES, and recent constraint-based constructions have pushed seven-round AES-128 into the practical-data regime (D <= 2^48 chosen plaintexts). In standard partial-delta-set attacks, each full 256-text delta-set extracted from a queried plaintext structure is tested from a single designated reference text. We show that testing all 256 reference-anchored partial delta-sets per full set—paired with Sidon difference targets and a deterministic 4-bit constraint on the first unconstrained suffix difference—forces all eight reference events inside each coset of F_2^3 to be pairwise mutually exclusive. Applied to the state-of-the-art practical-data (D <= 2^48) seven-round AES-128 trail (retaining the final MixColumns), this technique yields a 256-fold reduction in chosen-plaintext complexity at both published operating points in the idealized DS-MitM model while leaving online/offline time and memory unchanged: from 2^44 to 2^36 chosen plaintexts at below 2^{112.7} online encryption equivalents (Enc), S-box offline work 2^{74.1} Enc, complete conservative offline arithmetic below 2^{113.9} Enc, expected memory below 2^{116.8} state equivalents, 2^{116} accesses to the main precomputed table, and model success probability 1 - (1 - 2^{-33})^{2^{33}} ≈ 1 - e^{-1} via an early three-branch 36-bit offline join without an independent table-retention coin; and, without table thinning, from 2^40 to 2^32 chosen plaintexts at 2^{108.7} online and 2^{117.9} offline Enc (2^{120.8} memory). We establish general coset mutual-exclusion conditions for value and Sidon-difference constraints (including an APN-Sidon extension up to 15 differences), and corroborate predicted hit probabilities, full-key recovery equivalence, and post-selection false-match behavior through extensive experiments on four- and five-round AES and five- and six-round four-bit Small-AES.
+
+NOTES BEFORE FINAL SUBMISSION:
+  - IEEE TIFS initial submissions have a strict 13-page double-column limit;
+    tifs_main.pdf stays cleanly inside that limit (verify exact page count).
+  - Author biographies and headshots are optional at initial submission and
+    required upon acceptance; add \begin{IEEEbiography} blocks before final
+    camera-ready upload.
+  - Note on overlength charges: IEEE SPS charges mandatory overlength fees
+    above the complimentary page allowance (check current TIFS schedule at
+    acceptance; keeping the main paper compact around 10-12 pages minimizes
+    or avoids overlength fees).
+  - Public artifact repository (single-blind IEEE TIFS allows public code links):
+    https://github.com/drhl/aes-coset-packing
+===============================================================================

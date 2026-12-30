@@ -46,7 +46,8 @@ fi
 
 # Timings are the only fields allowed to differ from the archived logs.
 normalize() {
-    sed -E -e 's/elapsed_seconds=[0-9.]+/elapsed_seconds=T/' \
+    sed -E -e 's/\r$//' \
+           -e 's/elapsed_seconds=[0-9.]+/elapsed_seconds=T/' \
            -e 's/COMPLETED IN [0-9.]+ SECONDS/COMPLETED IN T SECONDS/' \
            -e 's/Elapsed[[:space:]]+:[[:space:]]+[0-9.]+ s/Elapsed                : T s/' \
            -e 's/built in [0-9.]+ s:/built in T s:/' "$1"
@@ -105,7 +106,7 @@ step "Integrity, statistics and complexity ledger"
 "$PY" -B "$AV/verify_filters.py"
 "$PY" -B code/tools/verify_offline_ledger.py
 "$PY" -B code/exp6_exact_complexity_ledger.py > "$WORK/complexity.log"
-cmp "$WORK/complexity.log" data/ledger/complexity.log
+cmp <(tr -d '\r' < "$WORK/complexity.log") data/ledger/complexity.log
 echo "PASS: data/ledger/complexity.log regenerates byte for byte"
 
 step "Four-round AES observations from the frozen inputs"

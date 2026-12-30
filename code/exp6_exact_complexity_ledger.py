@@ -17,7 +17,11 @@ under Bao et al. (CiC 2026, Section 4.4) exact conventions:
   - Verification of exact Bao et al. Table 1 baseline numbers to ensure 100% apples-to-apples fairness!
 """
 import math
+import sys
 import numpy as np
+
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", newline="\n")
 
 def log2_sum(*exps):
     exps = [e for e in exps if e is not None and e > -1e9]
