@@ -42,7 +42,7 @@ Orthogonal High-Data Reference [BGLW26b] (for Section 2.2 / Related Work):
   ASIACRYPT 2026, LNCS 17329, pp. 64-95, Springer, 2026,
   DOI: 10.1007/978-3-032-45182-8_3 (also IACR ePrint 2026/1549).
 
-  Table 3 (p. 20) — 7-round AES-128 DS-MitM [Sect. 7] (high-data regime, D = 2^97 CP):
+  Table 3 (Sect. 7; p. 20 in ePrint 2026/1549) — 7-round AES-128 DS-MitM (high-data regime, D = 2^97 CP):
    - Data    = 2^97 CP (2^99.6 MAs)
    - Online  = 2^92.4 Enc (2^88.3 MAs)
    - Offline = 2^96.6 Enc (2^92.8 MAs)

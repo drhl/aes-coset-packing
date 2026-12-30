@@ -149,7 +149,7 @@ Nested DS-MitM (trade-off) & $2^{44}$ & $2^{112.7}$ & $2^{113.9}$ & $2^{117.0}$ 
 \vspace{3pt}
 \parbox{0.92\textwidth}{\scriptsize
 $^{\dagger}$ S-box work is $2^{74.1}\;\Enc$; complete conservative offline arithmetic including all pair-loop, merge, and list-setup overcharges is $< 2^{113.6} < 2^{113.9}\;\Enc$. Bao et al.'s published $2^{113.9}$ counts S-box evaluations only; no like-for-like offline speedup is claimed.\\
-$^{\ddagger}$ Offline Huge MA ($H$ writes) is $2^{116}$, Medium MA (lists $L_A, L_B, L_C$) is $< 2^{116.2}$, and combined offline MA is $< 2^{117.1}$; online memory accesses comprise $2^{117}$ Medium accesses to $S$ and $2^{104}$ Huge accesses to $H$ after the early nibble filter. Memory for $H$ uses $27\;\text{B}$/record payload-only, matching~\cite[Sec.~5.2]{BGLW26a}.}
+$^{\ddagger}$ Offline Huge MA ($H$ writes) is $2^{116}$, Medium MA (lists $L_A, L_B, L_C$) is $< 2^{116.2}$, and combined offline MA is $< 2^{117.1}$; online memory accesses comprise $2^{117}$ Medium accesses to $S$ and $2^{104}$ Huge accesses to $H$ after the early nibble filter. Memory for $H$ uses byte-aligned $27\;\text{B}$/record payload-only, matching~\cite[Sec.~5.2]{BGLW26a} (bit-packing the $212$ unconstrained suffix bits gives $26.5\;\text{B}$/record).}
 \end{table*}
 
 \emph{Contributions:} In summary, this paper makes three contributions:
@@ -573,7 +573,7 @@ Finally, reserving $27$ bytes per entry in $H$, $32$ bytes per entry in $L_A, L_
   &\le \frac{27}{16}\,\mathbb{E}[R] + 3 \cdot 2^{40} \cdot \frac{32}{16} + 2^{36} \\
   &= 2^{116.7548\dots} < 2^{116.8}\;\text{states}.
 \end{align*}
-The $27/16$ factor follows the exact payload-only state-equivalent convention of Bao et al.~\cite[Sec.~5.2]{BGLW26a} (omitting hash-table index overhead in both attacks; adding $1\;\text{B}$/entry shifts both bounds symmetrically by $+0.052$ bits, to $2^{116.81}$ states). Moreover, because $\low(\Delta z_5) = 0$ is fixed, each stored suffix carries only $26.5$ unconstrained bytes ($212$ bits), so even with $1\;\text{B}$/entry index overhead ($27.5\;\text{B}$/entry), packed memory remains $(27.5/16)\cdot 2^{116} \approx 2^{116.781} < 2^{116.8}$ states. Thus the deterministic $36$-bit early join preserves the memory budget while eliminating both the random retention coin and any hidden late-filtering pass.
+The $27/16$ factor follows the exact byte-aligned payload-only state-equivalent convention of Bao et al.~\cite[Sec.~5.2]{BGLW26a}, omitting data-structure overhead (such as hash-table load factor or slot metadata) symmetrically in both attacks. Moreover, because $\low(\Delta z_5) = 0$ is fixed, bit-packing the $212$ unconstrained suffix bits reduces the per-record payload to $26.5\;\text{B}$ ($(26.5/16)\cdot 2^{116} \approx 2^{116.728}$ states), providing $0.5\;\text{B}$/record of headroom below the $27\;\text{B}$ budget; any symmetric hash-table overhead scales both attacks identically. Thus the deterministic $36$-bit early join preserves the memory budget while eliminating both the random retention coin and any hidden late-filtering pass.
 
 \subsection{Online Key Recovery, Verification, and Scope}
 \label{sec:online-recovery}

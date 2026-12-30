@@ -127,7 +127,7 @@ for idx in range(10):
 num_size2_shifts = Sum(unique_flags)
 # Assert negation: fewer than 4 size-2 shifts exist for SOME 5-element subset S of F_2^8
 s_sz5.add(ULT(num_size2_shifts, BitVecVal(4, 8)))
-with open(os.path.join(smt_dir, "apn_size5_min4_shifts.smt2"), "w") as fp:
+with open(os.path.join(smt_dir, "apn_size5_min4_shifts.smt2"), "w", encoding="utf-8", newline="\n") as fp:
     fp.write(s_sz5.to_smt2() + "\n(check-sat)\n")
 assert s_sz5.check() == unsat
 print("  [PROVED UNSAT] Exact |S|=5 lower bound (ALL subsets S subset F_2^8, |S|=5): >= 4 size-2 shifts (512 pairs)!")
@@ -151,7 +151,7 @@ for mc in [3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]:
     in_a_v = Or(*[v == (a ^ BitVecVal(x, 8)) for x in S])
     in_b_v = Or(*[v == (b ^ BitVecVal(x, 8)) for x in S])
     s.add(in_a_u, in_b_u, in_a_v, in_b_v)
-    with open(os.path.join(smt_dir, f"apn_sidon_mc{mc}.smt2"), "w") as fp:
+    with open(os.path.join(smt_dir, f"apn_sidon_mc{mc}.smt2"), "w", encoding="utf-8", newline="\n") as fp:
         fp.write(s.to_smt2() + "\n(check-sat)\n")
     res = s.check()
     assert res == unsat, f"FAILED at m_c={mc}: {res}"
